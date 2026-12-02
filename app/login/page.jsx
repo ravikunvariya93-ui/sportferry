@@ -15,6 +15,7 @@ const OAUTH_ERRORS = {
   AccessDenied: 'Google sign-in was declined. Please try again or use your email and password.',
   Configuration: 'Google sign-in is not configured on this server right now. Please use your email and password.',
   blocked: 'This account has been blocked. Please contact support if you think this is a mistake.',
+  suspended: 'Your vendor account is suspended. Contact support@sportferry.com to resolve it.',
 };
 
 const GoogleIcon = () => (

@@ -21,6 +21,7 @@ import styles from './Sidebar.module.css';
 import { clsx } from 'clsx';
 import { useSession, signOut } from 'next-auth/react';
 import { isActivePath } from '@/lib/navConfig';
+import { initialsOf } from '@/lib/format';
 
 const Sidebar = () => {
   const pathname = usePathname();
@@ -57,6 +58,10 @@ const Sidebar = () => {
         { name: 'My Bookings', icon: Calendar, path: '/bookings' },
         { name: 'Profile', icon: User, path: '/profile' }
       );
+    } else {
+      // Signed out there is no profile/bookings to show, but the visitor still
+      // needs a visible way to sign in (previously only the footer had one).
+      navItems.push({ name: 'Sign In', icon: LogIn, path: '/login' });
     }
   }
 
@@ -94,7 +99,7 @@ const Sidebar = () => {
           <div className={styles.userSection}>
             <div className={styles.userProfile}>
               <div className={styles.avatar}>
-                {session.user.name?.charAt(0) || 'U'}
+                {initialsOf(session.user.name)}
               </div>
               <div className={styles.userInfo}>
                 <span className={styles.userName}>{session.user.name}</span>

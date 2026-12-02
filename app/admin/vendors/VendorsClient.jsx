@@ -97,7 +97,7 @@ export default function VendorsClient() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Building2 size={28} color="#22c55e" />
           <div>
-            <h1 className={styles.pageTitle}>Vendors (Ground Owners)</h1>
+            <h1 className={styles.pageTitle}>Vendors</h1>
             <p className={styles.pageSubtitle}>{counts.ALL ?? total} venues across the platform</p>
           </div>
           <button className={styles.pageBtn} onClick={() => setShowAdd(true)} style={{ marginLeft: 'auto', background: '#16a34a', color: 'white', border: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>+ Add Vendor</button>

@@ -112,6 +112,15 @@ export async function POST(request) {
       return badRequest('Invalid sport for this venue.');
     }
 
+    // Same venue-status gate as the online route — a suspended or rejected
+    // venue must not accept walk-ins either.
+    if (venue.onboardingStatus && venue.onboardingStatus !== 'ACTIVE') {
+      return NextResponse.json(
+        { message: 'This venue is not currently accepting bookings.' },
+        { status: 409 }
+      );
+    }
+
     const turfCount = turfCountOf(venue.numberOfTurfs);
 
     // 5. Authorization for Offline

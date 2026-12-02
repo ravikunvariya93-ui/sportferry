@@ -2,19 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Users, MapPin, Calendar, Search, UserPlus, MessageCircle } from 'lucide-react';
+import { Users, MapPin, Calendar, Search } from 'lucide-react';
+import { formatBookingDate } from '@/lib/ist';
+import { initialsOf } from '@/lib/format';
 
-function timeAgo(dateStr) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days} days ago`;
-  if (days < 30) return `${Math.floor(days / 7)} week${Math.floor(days / 7) > 1 ? 's' : ''} ago`;
-  return `${Math.floor(days / 30)} month${Math.floor(days / 30) > 1 ? 's' : ''} ago`;
-}
-
-export default function PlayersClient({ players, currentUserId }) {
+export default function PlayersClient({ players }) {
   const [selectedCity, setSelectedCity] = useState('All Cities');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -53,7 +45,7 @@ export default function PlayersClient({ players, currentUserId }) {
           Find Players
         </h1>
         <p style={{ color: 'var(--muted)', fontSize: '16px' }}>
-          Connect with {players.length} player{players.length !== 1 ? 's' : ''} across Gujarat
+          {players.length} player{players.length !== 1 ? 's' : ''} on Sportferry
         </p>
       </div>
 
@@ -226,7 +218,7 @@ export default function PlayersClient({ players, currentUserId }) {
                       fontWeight: '700',
                       flexShrink: 0,
                     }}>
-                      {player.name.charAt(0).toUpperCase()}
+                      {initialsOf(player.name)}
                     </div>
 
                     {/* Info */}
@@ -246,48 +238,8 @@ export default function PlayersClient({ players, currentUserId }) {
                       </Link>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--muted)' }}>
                         <Calendar size={11} />
-                        Joined {timeAgo(player.joined)}
+                        Joined {formatBookingDate(player.joined)}
                       </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '10px',
-                          background: 'rgba(34,197,94,0.1)',
-                          border: '1px solid rgba(34,197,94,0.2)',
-                          color: '#22c55e',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                        title="Invite to game"
-                      >
-                        <UserPlus size={16} />
-                      </button>
-                      <button
-                        style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '10px',
-                          background: 'rgba(59,130,246,0.1)',
-                          border: '1px solid rgba(59,130,246,0.2)',
-                          color: '#3b82f6',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                        title="Message"
-                      >
-                        <MessageCircle size={16} />
-                      </button>
                     </div>
                   </div>
                 ))}
@@ -326,8 +278,8 @@ export default function PlayersClient({ players, currentUserId }) {
       }}>
         <Users size={18} style={{ color: '#22c55e', flexShrink: 0, marginTop: '1px' }} />
         <div style={{ fontSize: '13px', color: 'var(--muted)', lineHeight: '1.6' }}>
-          <strong style={{ color: 'var(--foreground)' }}>Coming soon:</strong> Direct messaging, team formation, 
-          and skill-based matchmaking. For now, set your city in your profile to be discoverable by other players.
+          <strong style={{ color: 'var(--foreground)' }}>Players near you:</strong> this directory lists players who
+          have set a city on their profile. Direct messaging and team formation are not available yet.
         </div>
       </div>
     </div>

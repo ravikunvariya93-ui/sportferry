@@ -67,7 +67,9 @@ export default function UsersClient({ currentAdminId }) {
       });
       if (res.ok) {
         const data = await res.json();
-        setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, role: data.role ?? u.role, blocked: data.blocked ?? u.blocked } : u));
+        setUsers((prev) => prev.map((u) => u.id === userId
+          ? { ...u, role: data.role ?? u.role, blocked: data.blocked ?? u.blocked, suspended: data.suspended ?? u.suspended }
+          : u));
       }
     } finally { setBusyId(null); }
   };
@@ -97,8 +99,8 @@ export default function UsersClient({ currentAdminId }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Users size={28} color="#22c55e" />
           <div>
-            <h1 className={styles.pageTitle}>Users (Players)</h1>
-            <p className={styles.pageSubtitle}>{total} accounts on the platform</p>
+            <h1 className={styles.pageTitle}>Users</h1>
+            <p className={styles.pageSubtitle}>{total} account{total !== 1 ? 's' : ''} (players, vendors and admins)</p>
           </div>
           <button className={styles.pageBtn} onClick={() => setShowAdd(true)} style={{ marginLeft: 'auto', background: '#16a34a', color: 'white', border: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>+ Add User</button>
         </div>
@@ -156,16 +158,26 @@ export default function UsersClient({ currentAdminId }) {
                       <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(u.createdAt)}</td>
                       <td>{u.gamesPlayed}</td>
                       <td style={{ fontWeight: 600 }}>{formatINR(u.totalSpend)}</td>
-                      <td><span className={`${styles.badge} ${u.blocked ? styles.badgeCancelled : styles.badgeConfirmed}`}>{u.blocked ? 'Blocked' : 'Active'}</span></td>
+                      <td>
+                        <span className={`${styles.badge} ${u.blocked ? styles.badgeCancelled : styles.badgeConfirmed}`}>
+                          {u.suspended ? 'Suspended' : u.blocked ? 'Blocked' : 'Active'}
+                        </span>
+                      </td>
                       <td>
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                           <select className={styles.roleSelect} value={u.role} disabled={u.id === currentAdminId || busyId === u.id} onChange={(e) => patchUser(u.id, { role: e.target.value })}>
                             <option value="PLAYER">PLAYER</option><option value="VENDOR">VENDOR</option><option value="ADMIN">ADMIN</option>
                           </select>
+                          {/* Vendors are suspended (reversible, keeps the role);
+                              everyone else is blocked. */}
                           {u.id !== currentAdminId && (
-                            u.blocked
-                              ? <button className={`${styles.iconBtn} ${styles.btnSuccess}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { blocked: false })} title="Unblock"><CheckCircle2 size={14} /></button>
-                              : <button className={`${styles.iconBtn} ${styles.btnDanger}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { blocked: true })} title="Block"><Ban size={14} /></button>
+                            u.role === 'VENDOR'
+                              ? (u.blocked
+                                  ? <button className={`${styles.iconBtn} ${styles.btnSuccess}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { suspended: false })} title="Restore vendor"><CheckCircle2 size={14} /></button>
+                                  : <button className={`${styles.iconBtn} ${styles.btnDanger}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { suspended: true })} title="Suspend vendor"><Ban size={14} /></button>)
+                              : (u.blocked
+                                  ? <button className={`${styles.iconBtn} ${styles.btnSuccess}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { blocked: false })} title="Unblock"><CheckCircle2 size={14} /></button>
+                                  : <button className={`${styles.iconBtn} ${styles.btnDanger}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { blocked: true })} title="Block"><Ban size={14} /></button>)
                           )}
                           {u.id !== currentAdminId && (
                             <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => setDeleteTarget(u)} title="Delete user"><Trash2 size={14} /></button>

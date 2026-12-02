@@ -4,6 +4,7 @@ import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
+import { isValidPhone, NAME_MAX } from '@/lib/validation';
 
 export async function PATCH(request) {
   const session = await auth();
@@ -19,17 +20,20 @@ export async function PATCH(request) {
 
     // Build update object — only include fields that are provided
     const update = {};
-    if (name !== undefined) update.name = name.trim();
-    if (phone !== undefined) update.phone = phone.trim();
-    if (city !== undefined) update.city = city.trim();
+    if (name !== undefined) update.name = String(name).trim().slice(0, NAME_MAX);
+    if (phone !== undefined) update.phone = String(phone).trim();
+    if (city !== undefined) update.city = String(city).trim().slice(0, 80);
 
     if (Object.keys(update).length === 0) {
       return badRequest('No fields to update.');
     }
 
-    // Validate name is not empty if provided
     if (update.name !== undefined && update.name.length === 0) {
       return badRequest('Name cannot be empty.');
+    }
+    // The same field is validated during vendor onboarding — keep one rule.
+    if (update.phone !== undefined && !isValidPhone(update.phone)) {
+      return badRequest('Enter a valid 10-digit mobile number.');
     }
 
     const updatedUser = await User.findByIdAndUpdate(

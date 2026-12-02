@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatMonthYear } from '@/lib/format';
-import { User2, Calendar, MapPin } from 'lucide-react';
+import { formatMonthYear, initialsOf } from '@/lib/format';
+import { Calendar, MapPin } from 'lucide-react';
 import LevelBadge from './LevelBadge';
 import LevelProgress from './LevelProgress';
 
@@ -13,8 +13,9 @@ export default function ProfileHeader({ name, city, joinedISO, level, actions })
           background: 'linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white',
           boxShadow: '0 8px 24px rgba(22,163,74,0.25)',
+          fontSize: '34px', fontWeight: '800',
         }}>
-          <User2 size={44} />
+          {initialsOf(name)}
         </div>
 
         <div style={{ flex: 1, minWidth: '200px' }}>

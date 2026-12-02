@@ -9,6 +9,7 @@ import Turf from '@/models/Turf';
 import BlockedSlot from '@/models/BlockedSlot';
 import User from '@/models/User';
 import { escapeRegex } from '@/lib/validation';
+import { recordAudit } from '@/lib/auditLog';
 
 export async function GET(request) {
   try {
@@ -134,16 +135,41 @@ export async function DELETE(request) {
     if (!venueId) return badRequest('venueId is required');
 
     await dbConnect();
+
+    // Deleting a venue must not quietly cancel bookings players have paid for:
+    // a bulk status flip skips the refund, the cancellation record and the
+    // cancelledBy stamp. Refuse while anything live remains, exactly like the
+    // vendor delete path. Past and cancelled bookings stay as history.
+    const live = await Booking.countDocuments({
+      venue: venueId,
+      status: { $in: ['PENDING', 'CONFIRMED', 'PAYMENT_PENDING'] },
+    });
+    if (live > 0) {
+      return NextResponse.json(
+        {
+          message: `This venue still has ${live} live booking(s). Cancel and refund them before deleting the venue.`,
+          upcomingBookings: live,
+        },
+        { status: 409 }
+      );
+    }
+
     const venue = await Venue.findByIdAndDelete(venueId);
     if (!venue) return notFound('Venue not found');
 
-    // Cascade cancel bookings and remove the venue's turfs/blocks (they would
-    // otherwise be orphaned).
+    // Only the venue's own children are removed; booking history is kept so the
+    // record of money that moved survives.
     await Promise.all([
-      Booking.updateMany({ venue: venueId }, { status: 'CANCELLED' }),
       Turf.deleteMany({ venue: venueId }),
       BlockedSlot.deleteMany({ venue: venueId }),
     ]);
+
+    await recordAudit(session, {
+      action: 'venue.delete',
+      entity: 'Venue',
+      entityId: venueId,
+      meta: { name: venue.name, owner: venue.owner ? String(venue.owner) : null },
+    });
 
     return NextResponse.json({ message: 'Venue deleted successfully' });
   } catch (error) {

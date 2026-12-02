@@ -48,7 +48,7 @@ The refund is **executed against Razorpay** (`lib/refunds.js`), and the booking 
 `/players` — city filter + search over a static sample list (⚠ not yet API-backed). `/play-now` — games within 2 hours.
 
 ## Vendor flows (Ground Owner Portal)
-The mockups in `instructions/` drive an expanded owner portal (light theme, 20% commission). Sidebar: Dashboard · Calendar · Bookings · Offline Booking · Grounds & Courts · Pricing & Rules · Block Turf · Payouts & Settlements · Settings. Analytics and Customers are no longer surfaced in the sidebar or on the dashboard; their routes remain reachable by URL but are not part of the vendor navigation. The vendor Staff & Access module was removed entirely (nav, `/vendor/staff`, `/api/vendor/staff`, `StaffMember` model), as was the vendor Game Status module (`/vendor/games` page + `/api/vendor/games`); admin Games & Matching remains separate. (Promotions shown as "coming soon".) The admin-only Staff & Roles module is separate and unchanged.
+The mockups in `instructions/` drive an expanded owner portal (light theme, 20% commission). Sidebar: Dashboard · Calendar · Bookings · Offline Booking · Grounds & Courts · Pricing & Rules · Block Turf · Payouts & Settlements · Settings. Analytics and Customers are no longer surfaced in the sidebar or on the dashboard; their routes remain reachable by URL but are not part of the vendor navigation. The vendor Staff & Access module was removed entirely (nav, `/vendor/staff`, `/api/vendor/staff`, `StaffMember` model), as was the vendor Game Status module (`/vendor/games` page + `/api/vendor/games`); admin Games & Matching remains separate. (Promotions shown as "coming soon".) The admin Staff module was removed as well.
 
 - **Dashboard** (`/vendor`): KPIs (Total Bookings, Players, Net Earnings after commission, Occupancy), quick actions and collapsible vendor guidelines; the former 14-day bookings trend / booking-source charts were removed with the Analytics module.
 - **Onboarding** (public `/list-your-ground` → `/register?role=VENDOR` → `/vendor/onboarding`): a 5-step wizard (Account + venue/turfs + amenities + documents/payout + review) submitted via `POST /api/vendor/onboarding` (`lib/onboarding.js` validates). New venues are created with `onboardingStatus: PENDING`; an admin approves them from `/admin/venues` (PATCH `onboardingStatus`). A vendor with no venue is redirected to the wizard.
@@ -63,7 +63,7 @@ The mockups in `instructions/` drive an expanded owner portal (light theme, 20% 
 
 ## Admin flows (Admin Portal)
 `/api/admin/*` (ADMIN-only, enforced in middleware **and** in each handler). The portal (light theme, 20% commission) has a 13-item sidebar:
-Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & Matching · Calendar (All Venues) · Payouts & Settlements · Refunds · Promotions & Offers · Reports & Analytics · Support & Tickets · Settings · Staff & Roles.
+Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & Matching · Calendar (All Venues) · Payouts & Settlements · Refunds · Promotions & Offers · Reports & Analytics · Support & Tickets · Settings.
 
 | Section | What it does |
 |---|---|
@@ -75,7 +75,7 @@ Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & M
 | Calendar (All Venues) | Read-only day grid for any venue (reuses the vendor calendar builder + status legend) |
 | Payouts & Settlements | Per-vendor payables (confirmed bookings − 20% commission − already-settled) + bulk settlement that records a `PayoutBatch` (Manual = mark paid with ref; Automated = PROCESSING). Bank transfer is out of band |
 | Refunds | Cancelled bookings by refund status; bulk refund executes **real** Razorpay refunds (`lib/refunds.js`) |
-| Promotions / Reports / Support / Settings / Staff | Placeholder "coming soon" pages |
+| Promotions / Reports / Support / Settings | Placeholder "coming soon" pages |
 
 Admin can still cancel bookings (100% refund path) and process the vendor-requested monthly withdrawals (`/admin/withdrawals`), which stay separate from bulk settlements.
 
@@ -86,9 +86,9 @@ Admin can still cancel bookings (100% refund path) and process the vendor-reques
 
 ## Remaining mockup screens (all built)
 - **Owner:** Booking Details & Check-in (timeline + player roster + check-in), Payouts Statement, Revenue/Occupancy Analytics and repeat-customer directory (routes retained but hidden from sidebar/dashboard), Settings (General/Notifications/Platform Rules/Support), Recurring & Special Offers, Week/Month calendar.
-- **Admin:** Promotions & Offers, Reports & Analytics + CSV downloads, Support & Tickets (status/reply), Settings (booking-rule + automation toggles; 20% commission read-only), Staff & Roles, Add Vendor/User, Settlement & Refund CSV reports.
+- **Admin:** Promotions & Offers, Reports & Analytics + CSV downloads, Support & Tickets (status/reply), Settings (booking-rule + automation toggles; 20% commission read-only), Add Vendor/User, Settlement & Refund CSV reports.
 - **Player:** light-theme hero + Solo/Team/Group cards + Booking Rules strip (team needs equal opposing side, solo confirms at 6, group takes the whole turf); Upcoming Games and Top Venues retained.
-- Platform staff records are a directory only — they do not create separate logins. Vendor staff records were removed with the Staff & Access module. Phone/email verification is deferred; `RESEND_API_KEY` is only used for password-reset emails.
+- The staff directory modules (vendor and admin) were removed; admin access is a real `User.role === 'ADMIN'` account. Phone/email verification is deferred; `RESEND_API_KEY` is only used for password-reset emails.
 
 ## Non-implemented (sample/static today)
 Tournaments, player directory, "tonight's games" (component deleted in working tree), Explore extras. Treat as UI prototypes.

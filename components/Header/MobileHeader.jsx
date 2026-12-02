@@ -8,6 +8,7 @@ import styles from './MobileHeader.module.css';
 import LocationPill from './LocationPill';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
+import { initialsOf } from '@/lib/format';
 
 const MobileHeader = () => {
   const { data: session } = useSession();
@@ -27,7 +28,7 @@ const MobileHeader = () => {
         <LocationPill />
         {session ? (
           <Link href="/profile" className={styles.avatar} aria-label="Profile">
-            {session.user?.name?.charAt(0) || <User size={18} />}
+            {session.user?.name ? initialsOf(session.user.name) : <User size={18} />}
           </Link>
         ) : (
           <Link href="/login" className={styles.loginBtn}>Log In</Link>

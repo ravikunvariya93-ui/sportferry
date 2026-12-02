@@ -11,6 +11,7 @@ import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, bui
 import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason } from '@/lib/capacity';
 import { hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
 import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
+import { formatINR } from '@/lib/format';
 
 // A roster item covers as many seats as it has players — a team of 3 fills
 // three seats of its side, not one.
@@ -155,7 +156,7 @@ export default function VenueDetailClient({ venue }) {
       const od = await r1.json();
       if (!r1.ok) { setBookingState('error'); setBookingMessage(od.message || 'Failed.'); return; }
       const rzp = new window.Razorpay({
-        key: od.key_id, amount: od.amount, currency: od.currency, name: 'SportFerry',
+        key: od.key_id, amount: od.amount, currency: od.currency, name: 'Sportferry',
         description: `Booking for ${venue.name}`, order_id: od.orderId,
         handler: async (res) => {
           setBookingState('loading'); setBookingMessage('Verifying…');
@@ -354,7 +355,7 @@ export default function VenueDetailClient({ venue }) {
               ? `${form.playersCount} seat${form.playersCount > 1 ? 's' : ''} • ${assignedKey === 'team2' ? 'Team B' : assignedKey === 'team1' ? 'Team A' : ''}`
               : 'Tap an available seat to pick your side'}
           </span>
-          <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary)' }}>₹{priceFor(iso, slotLabel, form.playersCount)}<span style={{ fontWeight: '400', color: 'var(--muted)' }}> total</span></span>
+          <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary)' }}>{formatINR(priceFor(iso, slotLabel, form.playersCount))}<span style={{ fontWeight: '400', color: 'var(--muted)' }}> total</span></span>
         </div>
       </div>
     );
@@ -426,10 +427,10 @@ export default function VenueDetailClient({ venue }) {
               <div style={{ padding: '16px', background: 'var(--background)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', marginBottom: '6px', fontSize: '14px' }}><IndianRupee size={16} color="var(--primary)" /> Price</div>
                 <div style={{ color: 'var(--muted)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span>₹{price} per 6 players / hour</span>
+                  <span>{formatINR(price)} per 6 players / hour</span>
                   {discount > 0 && (
                     <>
-                      <span style={{ textDecoration: 'line-through' }}>₹{basePrice}</span>
+                      <span style={{ textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>
                       <span style={{ background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: '100px', fontSize: '11px', fontWeight: '800' }}>{discount}% OFF</span>
                     </>
                   )}
@@ -502,11 +503,11 @@ export default function VenueDetailClient({ venue }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <div>
                 <span style={{ fontSize: '13px', color: 'var(--muted)', marginRight: '4px' }}>From</span>
-                <span style={{ fontSize: '28px', fontWeight: '800' }}>₹{price}</span>
+                <span style={{ fontSize: '28px', fontWeight: '800' }}>{formatINR(price)}</span>
                 <span style={{ fontSize: '14px', color: 'var(--muted)' }}> /6 players / hour</span>
                 {discount > 0 && (
                   <>
-                    <span style={{ fontSize: '15px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>₹{basePrice}</span>
+                    <span style={{ fontSize: '15px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>{formatINR(basePrice)}</span>
                     <span style={{ marginLeft: '8px', background: '#ef4444', color: '#fff', padding: '2px 9px', borderRadius: '100px', fontSize: '12px', fontWeight: '800' }}>{discount}% OFF</span>
                   </>
                 )}
@@ -523,7 +524,7 @@ export default function VenueDetailClient({ venue }) {
                 <div key={form.key} className={styles.dateSectionEnter} style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '16px', borderRadius: '18px', border: '1.5px solid var(--glass-border)', background: 'var(--secondary)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '15px', fontWeight: '800' }}>Booking {fi + 1}
-                      <span style={{ color: 'var(--muted)', fontWeight: '400', fontSize: '12px' }}> • {hasSlot ? `${toDDMMYYYY(form.selectedDate)} • ${form.selectedSlot}` : 'no slot picked'} • ₹{formSubtotal}</span>
+                      <span style={{ color: 'var(--muted)', fontWeight: '400', fontSize: '12px' }}> • {hasSlot ? `${toDDMMYYYY(form.selectedDate)} • ${form.selectedSlot}` : 'no slot picked'} • {formatINR(formSubtotal)}</span>
                     </span>
                     {bookingForms.length > 1 && (
                       <button onClick={() => removeBookingForm(form.key)} title="Remove this booking"
@@ -683,13 +684,13 @@ export default function VenueDetailClient({ venue }) {
                 return (
                   <div key={f.key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: 'var(--muted)' }}>
                     <span>Booking {i + 1}: {toDDMMYYYY(f.selectedDate)} • {f.selectedSlot} • {f.playersCount}p</span>
-                    <span style={{ fontWeight: '700', color: 'var(--foreground)' }}>₹{priceFor(f.selectedDate, f.selectedSlot, f.playersCount)}</span>
+                    <span style={{ fontWeight: '700', color: 'var(--foreground)' }}>{formatINR(priceFor(f.selectedDate, f.selectedSlot, f.playersCount))}</span>
                   </div>
                 );
               })}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed var(--glass-border)', paddingTop: '8px' }}>
                 <span style={{ fontSize: '14px', color: 'var(--muted)' }}>{allCells.length} slot{allCells.length !== 1 ? 's' : ''} total</span>
-                <span style={{ fontSize: '20px', fontWeight: '800' }}>₹{total}</span>
+                <span style={{ fontSize: '20px', fontWeight: '800' }}>{formatINR(total)}</span>
               </div>
             </div>
 

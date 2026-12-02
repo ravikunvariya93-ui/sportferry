@@ -12,6 +12,7 @@ import { redirect } from 'next/navigation';
 import { hoursUntilSlot } from '@/lib/cancellationPolicy';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { formatToAMPM, formatBookingDate } from '@/lib/ist';
+import { formatINR } from '@/lib/format';
 import BookingsClient from './BookingsClient';
 
 export const dynamic = 'force-dynamic';
@@ -48,10 +49,12 @@ export default async function BookingsPage() {
       date: formatBookingDate(b.date),
       time: `${formatToAMPM(b.startTime)} – ${formatToAMPM(b.endTime)}`,
       status: displayStatus,
-      amount: `₹${b.totalAmount}`,
+      amount: formatINR(b.totalAmount),
       // Cancellation metadata
       cancelledBy: b.cancelledBy || ((b.status === 'PENDING' && isPast) ? 'ADMIN' : null),
-      cancellationReason: b.cancellationReason || ((b.status === 'PENDING' && isPast) ? 'Slot passed without enough players' : null),
+      // Match the wording the expiry job actually stores, so the player, vendor
+      // and admin screens describe the same cancellation identically.
+      cancellationReason: b.cancellationReason || ((b.status === 'PENDING' && isPast) ? 'Slot passed without enough players (auto-refunded)' : null),
       refundPercent: b.refundPercent ?? 0,
       refundAmount: b.refundAmount ?? 0,
       refundStatus: b.refundStatus ?? 'NONE',

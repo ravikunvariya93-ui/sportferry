@@ -6,6 +6,7 @@ import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import Booking from '@/models/Booking';
 import { escapeRegex } from '@/lib/validation';
+import { recordAudit } from '@/lib/auditLog';
 
 export async function GET(request) {
   try {
@@ -62,6 +63,7 @@ export async function GET(request) {
         phone: u.phone || '',
         city: u.city || '',
         blocked: Boolean(u.blocked),
+        suspended: u.suspensionReason === 'SUSPENDED',
         gamesPlayed: statMap[u._id.toString()]?.games || 0,
         totalSpend: statMap[u._id.toString()]?.spend || 0,
         createdAt: u.createdAt,
@@ -107,7 +109,7 @@ export async function PATCH(request) {
     const session = await requireAdmin();
     if (!session) return forbidden();
 
-    const { userId, role, blocked } = await request.json();
+    const { userId, role, blocked, suspended: suspendFlag } = await request.json();
     if (!userId) return badRequest('userId is required');
 
     const update = {};
@@ -125,7 +127,24 @@ export async function PATCH(request) {
         return badRequest('You cannot block your own account.');
       }
       update.blocked = Boolean(blocked);
+      if (!update.blocked) update.suspensionReason = '';
     }
+
+    // Vendor suspension: a VENDOR account is suspended reversibly. `blocked`
+    // kills the session/sign-in immediately (roleOf returns null), while the
+    // stored `role: 'VENDOR'` lets an admin restore the account later.
+    if (suspendFlag !== undefined) {
+      if (userId === session.user.id) {
+        return badRequest('You cannot suspend your own account.');
+      }
+      await dbConnect();
+      const target = await User.findById(userId).select('role').lean();
+      if (!target) return notFound('User not found.');
+      if (target.role !== 'VENDOR') return badRequest('Only vendor accounts can be suspended.');
+      update.blocked = Boolean(suspendFlag);
+      update.suspensionReason = suspendFlag ? 'SUSPENDED' : '';
+    }
+
     if (!Object.keys(update).length) {
       return badRequest('Nothing to update.');
     }
@@ -134,7 +153,23 @@ export async function PATCH(request) {
     const user = await User.findByIdAndUpdate(userId, { $set: update }, { new: true }).select('-password');
     if (!user) return notFound('User not found');
 
-    return NextResponse.json({ id: user._id.toString(), role: user.role, blocked: Boolean(user.blocked) });
+    // Role/block/suspension changes alter access immediately — record who made them.
+    const auditAction = suspendFlag !== undefined
+      ? (suspendFlag ? 'vendor.suspend' : 'vendor.restore')
+      : role !== undefined ? 'user.role' : 'user.block';
+    await recordAudit(session, {
+      action: auditAction,
+      entity: 'User',
+      entityId: user._id.toString(),
+      meta: { role: user.role, blocked: Boolean(user.blocked), reason: user.suspensionReason || '' },
+    });
+
+    return NextResponse.json({
+      id: user._id.toString(),
+      role: user.role,
+      blocked: Boolean(user.blocked),
+      suspended: user.suspensionReason === 'SUSPENDED',
+    });
   } catch (error) {
     return apiError(error, 'PATCH /api/admin/users');
   }
@@ -155,8 +190,31 @@ export async function DELETE(request) {
     }
 
     await dbConnect();
+
+    // Deleting the account would orphan its bookings (and any venue it owns),
+    // leaving rows that point at a missing user — admin lists then render them
+    // as "Walk-in" and payouts silently lose the owner. Refuse and explain,
+    // matching the player-facing DELETE /api/profile rule.
+    const [bookings, venues] = await Promise.all([
+      Booking.countDocuments({ user: userId }),
+      (await import('@/models/Venue')).default.countDocuments({ owner: userId }),
+    ]);
+    if (venues > 0) {
+      return conflict(`This account owns ${venues} venue(s). Transfer or delete them before deleting the user.`);
+    }
+    if (bookings > 0) {
+      return conflict(`This account has ${bookings} booking(s) on record. Block the user instead, or clear the bookings first.`);
+    }
+
     const user = await User.findByIdAndDelete(userId);
     if (!user) return notFound('User not found');
+
+    await recordAudit(session, {
+      action: 'user.delete',
+      entity: 'User',
+      entityId: userId,
+      meta: { name: user.name, email: user.email, role: user.role },
+    });
 
     return NextResponse.json({ message: 'User deleted successfully' });
   } catch (error) {

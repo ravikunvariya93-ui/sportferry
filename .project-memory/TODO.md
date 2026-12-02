@@ -14,7 +14,7 @@
 
 ## 🟢 P2 — product gaps (visible in UI, unimplemented)
 9. `/players` — replace static sample data with a real API (backend exists: users + city). 
-10. `/tournaments` — `SAMPLE_TOURNAMENTS` → real Tournament model + CRUD, or clearly label as "coming soon".
+10. ~~`/tournaments` — `SAMPLE_TOURNAMENTS` → real model~~ — removed 2026-12-02; bring it back only with a real Tournament model behind it.
 11. Razorpay **webhook** (`payment.captured`) so confirmations don't depend on the browser returning after checkout.
 12. Cron/TTL for expired `PAYMENT_PENDING` (today: lazy cleanup only on next booking/availability read).
 13. Admin audit log (role changes, withdrawal approvals, cancellations).

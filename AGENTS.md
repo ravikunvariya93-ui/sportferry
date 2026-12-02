@@ -66,7 +66,7 @@ for pid in $(netstat -ano | grep LISTENING | grep :3000 | awk '{print $NF}' | so
 ## Project facts
 
 - **Sportferry** (`package.json` name) — Next.js **14.2.35** App Router, React 18, JS (not TS), Tailwind + CSS modules, `jsconfig.json` path aliases.
-- App directory: `app/` — home page at `/`, plus `/play-now`, `/players`, `/tournaments`, `/admin/bookings`, `/login`.
+- App directory: `app/` — home page at `/`, plus `/explore`, `/play-now`, `/players`, `/bookings`, `/profile`, `/admin/bookings`, `/login`.
 - Env file **`.env.local` already exists** and is auto-loaded (MongoDB URI, NextAuth/Google, Razorpay, Vercel Blob). `.env.example` documents them. No env setup needed to start.
 - Stack: mongoose, next-auth v5 beta, razorpay, @vercel/blob, framer-motion, lucide-react.
 - Tests live next to components: `components/**/*.test.jsx` (jsdom + Testing Library; setup in `jest.setup.js`, config in `jest.config.js`).

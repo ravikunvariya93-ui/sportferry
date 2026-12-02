@@ -10,7 +10,7 @@
 - Client: all 76 `fetch()` call sites in 37 components now use `lib/clientApi.js` — `apiFetch` parses the body once and tolerates a non-JSON body (a bare `res.json()` used to throw a SyntaxError that masked the server message); `apiErrorMessage` centralizes the fallback text.
 - Fixed along the way: `?page=abc` used to become `NaN` in `.skip()` (500); `parseListParams` now falls back to page 1 / limit 100.
 - Tests `npm test` → 32 suites / 217 tests pass; `npm run lint` → no errors (pre-existing `<img>` warnings); `npm run build` → compiled, 89 static pages.
-- Live check with a throwaway ADMIN account (created, used, deleted in the same script — 0 leftover records): login 302 → session role ADMIN; `/api/admin/users`, `/api/admin/bookings`, `/api/admin/venues`, `/api/admin/staff` 200 with the expected payloads; `/api/admin/vendors/not-an-id` → 400 `{"message":"Invalid id."}`; `/admin/users` page 200.
+- Live check with a throwaway ADMIN account (created, used, deleted in the same script — 0 leftover records): login 302 → session role ADMIN; `/api/admin/users`, `/api/admin/bookings`, `/api/admin/venues`; `/api/admin/vendors/not-an-id` → 400 `{"message":"Invalid id."}`; `/admin/users` page 200.
 
 ## Commission change — 2026-11-28
 
@@ -27,7 +27,7 @@ Platform commission is now **20%** everywhere. `COMMISSION_PERCENT` in `lib/cons
 - ⚠ Changes are left uncommitted for owner review. Working tree mixes line endings (LF→CRLF warnings).
 
 ## Product/data status
-- `app/tournaments/` and `app/players/` render **sample/in-memory data** (`SAMPLE_TOURNAMENTS` etc.) — not backed by API yet.
+- `app/players/` reads real users from the DB; tournaments was removed (it only ever rendered hardcoded sample data).
 - `lib/mockData.js` no longer exists (older notes called it dead code).
 - `.env.local` fully populated (Mongo, Google OAuth, Razorpay, Vercel Blob) — server needs no setup.
 

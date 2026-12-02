@@ -61,7 +61,7 @@ export default function RefundsClient() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <RefreshCcw size={28} color="#22c55e" />
           <div>
-            <h1 className={styles.pageTitle}>Refunds (Cancelled Bookings)</h1>
+            <h1 className={styles.pageTitle}>Refunds</h1>
             <p className={styles.pageSubtitle}>Process refunds for cancelled bookings.</p>
           </div>
         </div>

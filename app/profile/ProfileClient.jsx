@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
-import { formatMonthYear } from '@/lib/format';
+import { formatMonthYear, initialsOf } from '@/lib/format';
 import {
   User, Mail, Shield, ShieldCheck, Calendar, LogOut, Phone, ChevronRight, Trash2, AtSign,
   MapPin, LocateFixed, Loader2, Save, CheckCircle, AlertCircle,
@@ -216,8 +216,9 @@ export default function ProfileClient({ initialUser, bookingsSummary = { total: 
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'white', flexShrink: 0,
             boxShadow: '0 8px 24px rgba(22,163,74,0.25)',
+            fontSize: '32px', fontWeight: '800',
           }}>
-            <User size={40} />
+            {initialsOf(user.name)}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ fontSize: '28px', fontWeight: '800', letterSpacing: '-0.5px', marginBottom: '4px' }}>{user.name}</h1>

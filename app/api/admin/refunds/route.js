@@ -7,12 +7,18 @@ import Booking from '@/models/Booking';
 import { executeRefund } from '@/lib/refunds';
 import { bookingRef } from '@/lib/bookingRef';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+import { recordAudit } from '@/lib/auditLog';
 
-/** Map a booking's refundStatus onto the refund-queue status. */
+/**
+ * Map a booking's refundStatus onto the refund-queue status. `NONE` means no
+ * refund was ever recorded (offline walk-in / no-refund tier) — that is not
+ * money owed, so it must not inflate the pending queue.
+ */
 function refundQueueStatus(refundStatus) {
   if (refundStatus === 'COMPLETED') return 'COMPLETED';
   if (refundStatus === 'FAILED') return 'FAILED';
-  return 'PENDING'; // NONE or PENDING → still owed
+  if (refundStatus === 'PENDING') return 'PENDING';
+  return 'NONE';
 }
 
 export async function GET(request) {
@@ -24,7 +30,13 @@ export async function GET(request) {
     await dbConnect();
     await releaseExpiredPendingBookings();
 
-    const bookings = await Booking.find({ status: 'CANCELLED' })
+    // Only cancellations that actually owe money belong in a refund queue.
+    // Offline walk-ins and no-refund-tier cancellations have refundAmount 0 and
+    // used to sit here as "PENDING" forever, so the pending total never reached 0.
+    const bookings = await Booking.find({
+      status: 'CANCELLED',
+      refundAmount: { $gt: 0 },
+    })
       .populate('venue', 'name')
       .populate('user', 'name')
       .sort({ cancelledAt: -1 })
@@ -118,6 +130,14 @@ export async function POST(request) {
       if (result.status === 'COMPLETED') completed += 1;
       else if (result.status === 'FAILED') failed += 1;
       else skipped += 1;
+
+      // Money left the merchant — keep an independent record of who did it.
+      await recordAudit(session, {
+        action: 'refund.execute',
+        entity: 'Booking',
+        entityId: id,
+        meta: { amount: claimed.refundAmount, status: result.status, refundId: result.refundId || null },
+      });
     }
 
     return NextResponse.json({ completed, failed, skipped });

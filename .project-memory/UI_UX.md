@@ -93,7 +93,7 @@ Theme color `#16a34a` is also the PWA `themeColor`.
 - Two sources of truth: **localStorage** (top-bar pill & modal, anonymous users) and **Mongo user.city** (signed-in users). `app/layout.js` fetches the DB city and passes it down; `CitySync` keeps localStorage in sync. Changing location UX must respect both (see `components/Header/CitySync.jsx` + its test).
 
 ## Pages & client components
-Server page → client island pattern: `app/bookings/page.jsx` (server) renders `BookingsClient.jsx` ('use client'). Same for play-now, players, tournaments, profile, admin overview.
+Server page → client island pattern: `app/bookings/page.jsx` (server) renders `BookingsClient.jsx` ('use client'). Same for play-now, players, profile, admin overview.
 
 ## Accessibility / i18n notes
 - No i18n; English only, INR/IST formatting — dates always `DD-MM-YYYY`, clocks `hh:mm A IST`, no timezone or currency selector.

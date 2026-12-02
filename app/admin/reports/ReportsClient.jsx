@@ -12,9 +12,11 @@ export default function ReportsClient() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Fetch the same 5,000-row window the CSV exports use, so the on-screen
+    // totals describe the same dataset as the downloadable report.
     Promise.all([
-      apiFetch('/api/admin/bookings?limit=100&tab=ALL').then(r => r.json()),
-      apiFetch('/api/admin/venues?limit=100').then(r => r.json()),
+      apiFetch('/api/admin/bookings?limit=5000&tab=ALL').then(r => r.json()),
+      apiFetch('/api/admin/venues?limit=5000').then(r => r.json()),
     ]).then(([b, v]) => {
       setBookings(b.bookings || []); setVenues(v.venues || []); setLoading(false);
     }).catch(() => setLoading(false));
@@ -53,7 +55,7 @@ export default function ReportsClient() {
       ) : (
         <>
           <div className={styles.statsGrid}>
-            {[['Bookings', bookings.length], ['Confirmed', bookings.filter(b => b.status === 'CONFIRMED').length], ['Gross (sample)', formatINR(gross)], ['Venues', venues.length]].map(([label, value]) => (
+            {[['Bookings', bookings.length], ['Confirmed', bookings.filter(b => b.status === 'CONFIRMED').length], ['Gross (confirmed)', formatINR(gross)], ['Venues', venues.length]].map(([label, value]) => (
               <div key={label} className={styles.statCard}><div><div className={styles.statLabel}>{label}</div><div className={styles.statValue}>{value}</div></div></div>
             ))}
           </div>

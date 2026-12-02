@@ -51,7 +51,7 @@ All slot/date logic is IST-normalized:
 
 ## Rendering strategy
 - Server components fetch data directly (no REST call for own data); client components receive props.
-- Heavy pages (`/bookings`, `/play-now`, `/players`, `/tournaments`, `/profile`, admin clients) are `'use client'` and fetch `/api/*`.
+- Heavy pages (`/bookings`, `/play-now`, `/players`, `/profile`, admin clients) are `'use client'` and fetch `/api/*`.
 - `app/layout.js` is async server: `auth()` + `dbConnect()` for user's saved city, then renders Sidebar (desktop) + MobileHeader + MobileNav + Footer.
 
 ## Styling

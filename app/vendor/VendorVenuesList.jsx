@@ -71,6 +71,11 @@ export default function VendorVenuesList({ venues }) {
                       <span key={s} style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '100px', background: 'rgba(22,163,74,0.1)', color: 'var(--primary)', fontWeight: '600' }}>{s}</span>
                     ))}
                     <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '100px', background: 'var(--glass-bg)', color: 'var(--muted)', fontWeight: '600', border: '1px solid var(--glass-border)' }}>{venue.numberOfTurfs || 1} Turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}</span>
+                    {venue.onboardingStatus && venue.onboardingStatus !== 'ACTIVE' && (
+                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '100px', background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontWeight: 700, border: '1px solid rgba(239,68,68,0.25)' }}>
+                        {venue.onboardingStatus} — not accepting bookings
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginLeft: 'auto', flexWrap: 'wrap' }}>

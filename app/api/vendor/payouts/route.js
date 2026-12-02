@@ -9,7 +9,7 @@ import User from '@/models/User';
 
 
 import { COMMISSION_PERCENT } from '@/lib/constants';
-import { commissionOf, settledAmountForVendor } from '@/lib/payouts';
+import { bookingCommission, settledAmountForVendor } from '@/lib/payouts';
 
 export async function GET(request) {
   try {
@@ -18,7 +18,8 @@ export async function GET(request) {
 
     await dbConnect();
     const [bookings, batches, withdrawals, user] = await Promise.all([
-      Booking.find({ status: 'CONFIRMED', bookingType: 'ONLINE' }).populate('venue', 'owner name').select('venue totalAmount').lean(),
+      Booking.find({ status: 'CONFIRMED', bookingType: 'ONLINE' }).populate('venue', 'owner name')
+        .select('venue totalAmount commissionAmount commissionPercent').lean(),
       PayoutBatch.find({ vendor: session.user.id }).sort({ createdAt: -1 }).lean(),
       Withdrawal.find({ vendor: session.user.id }).sort({ createdAt: -1 }).lean(),
       User.findById(session.user.id).select('name bankDetails').lean(),
@@ -26,7 +27,8 @@ export async function GET(request) {
 
     const mine = bookings.filter(b => b.venue?.owner && String(b.venue.owner) === session.user.id);
     const gross = mine.reduce((s, b) => s + (b.totalAmount || 0), 0);
-    const commission = commissionOf(gross, COMMISSION_PERCENT);
+    // Per-booking snapshot, so this matches the admin payable for the same period.
+    const commission = mine.reduce((s, b) => s + bookingCommission(b, COMMISSION_PERCENT).amount, 0);
     const net = gross - commission;
     const settled = settledAmountForVendor({ withdrawals, batches });
 

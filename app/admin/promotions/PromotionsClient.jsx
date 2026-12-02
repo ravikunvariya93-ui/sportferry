@@ -5,6 +5,7 @@ import { apiFetch, apiErrorMessage } from '@/lib/clientApi';
 import { Tag, Plus, Trash2, X } from 'lucide-react';
 import styles from '../admin.module.css';
 import { OFFER_DAYS } from '@/lib/offers';
+import { formatINR } from '@/lib/format';
 
 const fieldStyle = { width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--admin-input-border)', background: 'var(--admin-input-bg)', color: 'var(--admin-text-main)', fontFamily: 'inherit', fontSize: '13px' };
 
@@ -57,15 +58,16 @@ export default function PromotionsClient() {
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Title</th><th>Type</th><th>Owner</th><th>Days / Time</th><th>Discount</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Title</th><th>Type</th><th>Owner</th><th>Applies to</th><th>Days / Time</th><th>Discount</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
                 {offers.map(o => (
                   <tr key={o.id}>
                     <td style={{ fontWeight: 600 }}>{o.title}</td>
                     <td>{o.type}</td>
                     <td>{o.vendorName}</td>
+                    <td style={{ fontSize: '12px' }}>{o.venueName || (o.vendorName === 'Platform' ? 'All venues' : 'All owner venues')}</td>
                     <td style={{ fontSize: '12px' }}>{(o.days || []).join(', ') || 'All days'}{o.startTime ? ` · ${o.startTime}–${o.endTime}` : ''}</td>
-                    <td>{o.discountPercent ? `${o.discountPercent}%` : `₹${o.fixedPrice}`}</td>
+                    <td>{o.discountPercent ? `${o.discountPercent}%` : formatINR(o.fixedPrice)}</td>
                     <td><button className={styles.pageBtn} onClick={() => toggle(o)} style={{ padding: '4px 10px', fontSize: '11px' }}>{o.active ? 'Active' : 'Inactive'}</button></td>
                     <td><button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => remove(o.id)}><Trash2 size={14} /></button></td>
                   </tr>

@@ -10,10 +10,11 @@ import dbConnect from '@/lib/mongodb';
 import UserDoc from '@/models/User';
 import Venue from '@/models/Venue';
 import Booking from '@/models/Booking';
-import { hoursUntilSlot } from '@/lib/cancellationPolicy';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { formatToAMPM, formatBookingDate } from '@/lib/ist';
+import { formatINR } from '@/lib/format';
 import { getPlayerLevel, getAchievements } from '@/lib/playerLevel';
+import { summarizePlayerBookings } from '@/lib/profileData';
 import ProfileClient from './ProfileClient';
 
 export const dynamic = 'force-dynamic';
@@ -43,33 +44,17 @@ export default async function ProfilePage() {
     Venue.countDocuments({ owner: user._id }),
   ]);
 
-  let upcoming = 0;
-  let past = 0;
-  for (const b of rawBookings) {
-    if (b.status === 'CANCELLED') continue;
-    if (hoursUntilSlot(b) > 0) upcoming += 1;
-    else past += 1;
-  }
-  const bookingsSummary = {
-    total: rawBookings.filter(b => b.status !== 'CANCELLED').length,
-    upcoming,
-    past,
-  };
-
-  const venueSet = new Set();
-  for (const b of rawBookings) {
-    if (b.status === 'CANCELLED') continue;
-    if (b.venue?._id) venueSet.add(b.venue._id.toString());
-  }
-  const venuesPlayed = venueSet.size;
+  // Same derivation the public profile uses, so the two can never disagree.
+  const { gamesPlayed, upcoming, venues: venuesPlayed } = summarizePlayerBookings(rawBookings);
+  const bookingsSummary = { total: gamesPlayed + upcoming, upcoming, past: gamesPlayed };
   const memberMonths = Math.max(
     0,
     Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24 * 30.44))
   );
 
-  const level = getPlayerLevel(past);
-  const achievements = getAchievements({ gamesPlayed: past, upcoming, venues: venuesPlayed, memberMonths });
-  const playerStats = { gamesPlayed: past, upcoming, venues: venuesPlayed };
+  const level = getPlayerLevel(gamesPlayed);
+  const achievements = getAchievements({ gamesPlayed, upcoming, venues: venuesPlayed, memberMonths });
+  const playerStats = { gamesPlayed, upcoming, venues: venuesPlayed };
 
   const recentBookings = rawBookings.slice(0, 4).map(b => ({
     id: b._id.toString(),
@@ -78,7 +63,7 @@ export default async function ProfilePage() {
     date: formatBookingDate(b.date),
     time: `${formatToAMPM(b.startTime)} – ${formatToAMPM(b.endTime)}`,
     status: b.status,
-    amount: `₹${b.totalAmount}`,
+    amount: formatINR(b.totalAmount),
   }));
 
   const serializedUser = {

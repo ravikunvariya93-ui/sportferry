@@ -71,6 +71,15 @@ export async function POST(request) {
       return notFound('Venue not found.');
     }
 
+    // An admin can suspend or reject a venue at any time. It disappears from
+    // Explore, but an already-open venue page must not still take money for it.
+    if (pricedVenue.onboardingStatus && pricedVenue.onboardingStatus !== 'ACTIVE') {
+      return NextResponse.json(
+        { message: 'This venue is not currently accepting bookings.' },
+        { status: 409 }
+      );
+    }
+
     const turfCount = turfCountOf(pricedVenue.numberOfTurfs);
 
     if (!Array.isArray(pricedVenue.sportTypes) || !pricedVenue.sportTypes.includes(sport)) {

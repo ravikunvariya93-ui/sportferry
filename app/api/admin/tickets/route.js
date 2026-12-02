@@ -38,14 +38,19 @@ export async function GET(request) {
 
 export async function PATCH(request) {
   try {
-    if (!(await requireAdmin())) return forbidden();
-    const { ticketId, status, reply, author } = await request.json();
+    const session = await requireAdmin();
+    if (!session) return forbidden();
+    const { ticketId, status, reply } = await request.json();
     if (!ticketId) return badRequest('ticketId is required.');
+    if (status && !['OPEN', 'PENDING', 'RESOLVED', 'CLOSED'].includes(status)) {
+      return badRequest('Invalid ticket status.');
+    }
     await dbConnect();
     const ticket = await SupportTicket.findById(ticketId);
     if (!ticket) return notFound('Ticket not found.');
     if (status) ticket.status = status;
-    if (reply?.trim()) ticket.replies.push({ author: author || 'Admin', body: String(reply).trim().slice(0, 2000) });
+    // The author is the signed-in admin, never a name supplied by the request.
+    if (reply?.trim()) ticket.replies.push({ author: session.user?.name || 'Admin', body: String(reply).trim().slice(0, 2000) });
     await ticket.save();
     return NextResponse.json({ ok: true });
   } catch (error) {

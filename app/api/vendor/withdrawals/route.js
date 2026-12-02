@@ -9,7 +9,7 @@ import Venue from '@/models/Venue';
 import { requireVendorSession as requireVendor } from '@/lib/apiGuards';
 import { istTodayISO } from '@/lib/ist';
 import { COMMISSION_PERCENT } from '@/lib/constants';
-import { settledAmountForVendor } from '@/lib/payouts';
+import { bookingCommission, settledAmountForVendor } from '@/lib/payouts';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -73,10 +73,14 @@ export async function POST(request) {
       venue: { $in: venueIds },
       status: 'CONFIRMED',
       bookingType: 'ONLINE',
-    }).lean();
+    }).select('totalAmount commissionAmount commissionPercent').lean();
 
     const totalRevenue = confirmedBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-    const commissionDeducted = Math.round(totalRevenue * COMMISSION_PERCENT / 100);
+    // Same snapshot the admin payable uses — a rate change must not move history.
+    const commissionDeducted = confirmedBookings.reduce(
+      (sum, b) => sum + bookingCommission(b, COMMISSION_PERCENT).amount,
+      0
+    );
     const netAmount = totalRevenue - commissionDeducted;
 
     // Completed/processing payout batches and live withdrawals both reduce

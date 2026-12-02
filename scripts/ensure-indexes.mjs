@@ -25,7 +25,8 @@ const { default: dbConnect } = await import('../lib/mongodb.js');
 const MODELS = [
   'User', 'Venue', 'Booking', 'Turf', 'BlockedSlot', 'SlotLock', 'PayoutLock',
   'Withdrawal', 'PayoutBatch', 'PlatformSettings', 'SupportTicket',
-  'VendorSettings', 'VendorOffer', 'RateLimit',
+  'VendorSettings', 'VendorOffer', 'RateLimit', 'AuditLog',
+  // (`Staff` and `StaffMember` were removed — no staff model exists.)
 ];
 
 await dbConnect();

@@ -6,8 +6,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function VendorLayout({ children }) {
   const session = await auth();
-  if (!session || !(await hasRole(session, 'VENDOR'))) {
-    redirect('/login');
+  if (!session) redirect('/login');
+  if (!(await hasRole(session, 'VENDOR'))) {
+    // A suspended vendor still holds the VENDOR role — tell them why instead of
+    // bouncing to a login that will only fail again.
+    redirect('/login?error=suspended');
   }
 
   return (

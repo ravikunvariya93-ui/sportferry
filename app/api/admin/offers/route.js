@@ -11,9 +11,16 @@ export async function GET() {
   try {
     if (!(await requireAdmin())) return forbidden();
     await dbConnect();
-    const offers = await VendorOffer.find({}).populate('vendor', 'name').sort({ createdAt: -1 }).lean();
+    const offers = await VendorOffer.find({}).populate('vendor', 'name').populate('venue', 'name').sort({ createdAt: -1 }).lean();
     return NextResponse.json({
-      offers: offers.map(o => serializeDoc(o, { keepLegacyId: true, extra: { vendorName: o.vendor?.name || 'Platform' } })),
+      offers: offers.map(o => serializeDoc(o, {
+        keepLegacyId: true,
+        extra: {
+          vendorName: o.vendor?.name || 'Platform',
+          // null venue = applies to every venue the owner has.
+          venueName: o.venue?.name || '',
+        },
+      })),
     });
   } catch (error) {
     return apiError(error, 'GET /api/admin/offers');

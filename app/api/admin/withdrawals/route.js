@@ -4,6 +4,7 @@ import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Withdrawal from '@/models/Withdrawal';
 import { parseListParams } from '@/lib/apiParams';
+import { recordAudit } from '@/lib/auditLog';
 
 export async function GET(request) {
   try {
@@ -68,6 +69,16 @@ export async function PATCH(request) {
     const withdrawal = await Withdrawal.findById(withdrawalId);
     if (!withdrawal) return notFound('Not found');
 
+    // Once a withdrawal is paid it cannot be undone here, and a request can be
+    // rejected at any point before payment — otherwise one stuck in PROCESSING
+    // could never be released and its amount stays deducted forever.
+    if (withdrawal.status === 'COMPLETED') {
+      return badRequest('A completed withdrawal can no longer change status.');
+    }
+    if (withdrawal.status === 'REJECTED') {
+      return badRequest('This withdrawal was already rejected.');
+    }
+
     withdrawal.status = status;
     if (adminNotes) withdrawal.adminNotes = adminNotes;
     if (status === 'COMPLETED' || status === 'REJECTED') {
@@ -75,6 +86,14 @@ export async function PATCH(request) {
     }
 
     await withdrawal.save();
+
+    // A decision here changes what the vendor is still owed.
+    await recordAudit(session, {
+      action: 'withdrawal.status',
+      entity: 'Withdrawal',
+      entityId: withdrawal._id.toString(),
+      meta: { vendor: String(withdrawal.vendor), amount: withdrawal.netAmount, status: withdrawal.status },
+    });
 
     return NextResponse.json({ id: withdrawal._id.toString(), status: withdrawal.status });
   } catch (error) {

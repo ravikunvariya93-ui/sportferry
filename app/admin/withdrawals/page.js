@@ -158,14 +158,25 @@ export default function WithdrawalsPage() {
                             </>
                           )}
                           {w.status === 'PROCESSING' && (
-                            <button
-                              className={`${styles.iconBtn} ${styles.btnSuccess}`}
-                              disabled={updatingId === w.id}
-                              onClick={() => handleAction(w.id, 'COMPLETED')}
-                              title="Mark completed"
-                            >
-                              <CheckCircle2 size={14} />
-                            </button>
+                            <>
+                              <button
+                                className={`${styles.iconBtn} ${styles.btnSuccess}`}
+                                disabled={updatingId === w.id}
+                                onClick={() => handleAction(w.id, 'COMPLETED')}
+                                title="Mark completed"
+                              >
+                                <CheckCircle2 size={14} />
+                              </button>
+                              {/* A request stuck in PROCESSING must be releasable. */}
+                              <button
+                                className={`${styles.iconBtn} ${styles.btnDanger}`}
+                                disabled={updatingId === w.id}
+                                onClick={() => handleAction(w.id, 'REJECTED')}
+                                title="Reject"
+                              >
+                                <XCircle size={14} />
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>

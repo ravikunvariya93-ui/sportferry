@@ -27,13 +27,16 @@ export async function POST(request) {
     const price = Math.max(0, Number(body.pricePerHour) || 0) || 1000;
     const sports = (Array.isArray(body.sportTypes) ? body.sportTypes : ['Box Cricket'])
       .filter(s => ['Box Cricket', 'Football', 'Tennis', 'Badminton', 'Basketball'].includes(s));
+    // Admin-created vendors follow the same approval rule as self-onboarding:
+    // a venue goes live only when an admin explicitly approves it. It starts
+    // PENDING so it is not silently listed in the public catalogue.
     const venue = await VenueModel.create({
       name, owner: user._id, city: String(body.city || '').trim() || 'Ahmedabad',
       area: String(body.area || '').trim() || '—', address: String(body.address || '').trim() || '—',
       sportTypes: sports.length ? sports : ['Box Cricket'],
       pricePerHour: price, pricing: { weekday: price, weekend: null, peak: null },
       numberOfTurfs: Math.max(1, Math.floor(Number(body.numberOfTurfs)) || 1),
-      images: [], amenities: [], onboardingStatus: 'ACTIVE',
+      images: [], amenities: [], onboardingStatus: 'PENDING',
     });
     return NextResponse.json({ venueId: venue._id.toString(), ownerId: user._id.toString() }, { status: 201 });
   } catch (error) {

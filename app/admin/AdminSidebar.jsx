@@ -7,17 +7,18 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import {
   LayoutDashboard, Users, Building2, CalendarCheck, CalendarDays, Gamepad2,
-  Wallet, RefreshCcw, Tag, BarChart3, LifeBuoy, Settings, UserCog,
-  LogOut, Shield, ChevronRight, Menu, X
+  Wallet, RefreshCcw, Tag, BarChart3, LifeBuoy, Settings,
+  LogOut, Shield, ChevronRight, Menu, X, ScrollText
 } from 'lucide-react';
 import { useAdminTheme } from './AdminThemeProvider';
 import { isActivePath } from '@/lib/navConfig';
+import { initialsOf } from '@/lib/format';
 import styles from './admin.module.css';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
-  { href: '/admin/vendors', label: 'Vendors (Ground Owners)', Icon: Building2 },
-  { href: '/admin/users', label: 'Users (Players)', Icon: Users },
+  { href: '/admin/vendors', label: 'Vendors', Icon: Building2 },
+  { href: '/admin/users', label: 'Users', Icon: Users },
   { href: '/admin/bookings', label: 'Bookings', Icon: CalendarCheck },
   { href: '/admin/games', label: 'Games & Matching', Icon: Gamepad2 },
   { href: '/admin/calendar', label: 'Calendar (All Venues)', Icon: CalendarDays },
@@ -27,8 +28,8 @@ const NAV_ITEMS = [
   { href: '/admin/promotions', label: 'Promotions & Offers', Icon: Tag },
   { href: '/admin/reports', label: 'Reports & Analytics', Icon: BarChart3 },
   { href: '/admin/support', label: 'Support & Tickets', Icon: LifeBuoy },
+  { href: '/admin/audit', label: 'Audit Log', Icon: ScrollText },
   { href: '/admin/settings', label: 'Settings', Icon: Settings },
-  { href: '/admin/staff', label: 'Staff & Roles', Icon: UserCog },
 ];
 
 const SidebarContent = ({ theme, toggleTheme, pathname, adminName, handleSignOut, setMobileOpen }) => (
@@ -66,11 +67,11 @@ const SidebarContent = ({ theme, toggleTheme, pathname, adminName, handleSignOut
     <div className={styles.sidebarFooter}>
       <div className={styles.adminInfo}>
         <div className={styles.adminAvatar}>
-          {adminName?.charAt(0)?.toUpperCase() || 'A'}
+          {initialsOf(adminName, 'A')}
         </div>
         <div className={styles.adminDetails}>
           <div className={styles.adminName}>{adminName || 'Admin'}</div>
-          <div className={styles.adminRole}>Super Admin</div>
+          <div className={styles.adminRole}>Admin</div>
         </div>
       </div>
       <button className={styles.signOutBtn} onClick={handleSignOut}>

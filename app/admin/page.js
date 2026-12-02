@@ -9,6 +9,7 @@ import Turf from '@/models/Turf';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import { PLAYERS_PER_SIDE } from '@/lib/capacity';
+import { getISTDayRange, istTodayISO, addDaysISO } from '@/lib/ist';
 import { commissionOf, bookingTypeBreakdown, dailyTrend, fillRatePct } from '@/lib/adminStats';
 import AdminOverviewClient from './AdminOverviewClient';
 
@@ -20,10 +21,12 @@ async function getStats() {
   // Keep the PENDING badge from counting bookings whose slot already passed.
   await releaseExpiredPendingBookings();
 
-  const since = new Date();
-  since.setDate(since.getDate() - 30);
-  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-  const startOfMonth = new Date(); startOfMonth.setDate(1); startOfMonth.setHours(0, 0, 0, 0);
+  // IST boundaries — the server runs UTC, and the Bookings page counts its tabs
+  // on IST days. server-local midnight disagreed with it for 5½ hours a day.
+  const todayISO = istTodayISO();
+  const startOfDay = getISTDayRange(todayISO).startUTC;
+  const startOfMonth = getISTDayRange(`${todayISO.slice(0, 7)}-01`).startUTC;
+  const startOfWindow = getISTDayRange(addDaysISO(todayISO, -29)).startUTC;
 
   const [
     totalBookings, cancelledBookings, pendingBookings, confirmedBookings,
@@ -65,9 +68,10 @@ async function getStats() {
   const grossBookingValue = allBookings.filter(b => b.status === 'CONFIRMED').reduce((s, b) => s + (b.totalAmount || 0), 0);
   const commission = commissionOf(grossBookingValue, COMMISSION_PERCENT);
 
-  const last30 = allBookings.filter(b => b.createdAt && new Date(b.createdAt) >= since);
+  const last30 = allBookings.filter(b => b.createdAt && new Date(b.createdAt) >= startOfWindow);
   const players30 = last30.reduce((s, b) => s + (b.playersCount || 0), 0);
-  const monthlyCapacity = Math.max(1, activeVenues) * 4 * PLAYERS_PER_SIDE * 2 * 30;
+  // Real turfs, not an assumed 4 per venue.
+  const monthlyCapacity = Math.max(1, totalTurfs) * PLAYERS_PER_SIDE * 2 * 30;
 
   return {
     totalBookings, cancelledBookings, pendingBookings, confirmedBookings,

@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import { formatINR } from '@/lib/format';
 import { Calendar, MapPin, Clock, XCircle, AlertCircle, Info, ArrowDownCircle, ShieldCheck, Ticket } from 'lucide-react';
 import Link from 'next/link';
 
@@ -206,9 +207,9 @@ export default function BookingsClient({ initialBookings }) {
                   {booking.refundAmount > 0 ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: booking.refundStatus === 'COMPLETED' ? '#16a34a' : booking.refundStatus === 'FAILED' ? '#dc2626' : '#d97706', fontWeight: '600' }}>
                       <ArrowDownCircle size={12} />
-                      {booking.refundStatus === 'COMPLETED' && `₹${booking.refundAmount} refunded (${booking.refundPercent}%)`}
-                      {booking.refundStatus === 'FAILED' && `₹${booking.refundAmount} refund failed — contact support`}
-                      {(booking.refundStatus === 'PENDING' || !booking.refundStatus || booking.refundStatus === 'NONE') && `₹${booking.refundAmount} refund pending (${booking.refundPercent}%)`}
+                      {booking.refundStatus === 'COMPLETED' && `${formatINR(booking.refundAmount)} refunded (${booking.refundPercent}%)`}
+                      {booking.refundStatus === 'FAILED' && `${formatINR(booking.refundAmount)} refund failed — contact support`}
+                      {(booking.refundStatus === 'PENDING' || !booking.refundStatus || booking.refundStatus === 'NONE') && `${formatINR(booking.refundAmount)} refund pending (${booking.refundPercent}%)`}
                     </div>
                   ) : (
                     <div style={{ color: 'var(--muted)' }}>No refund applicable</div>
@@ -261,7 +262,7 @@ export default function BookingsClient({ initialBookings }) {
                         {!preview.blocked && (
                           <>
                             <div style={{ color: 'var(--foreground)', fontWeight: '600' }}>
-                              Refund: ₹{preview.refundAmount} ({preview.refundPercent}%)
+                              Refund: {formatINR(preview.refundAmount)} ({preview.refundPercent}%)
                             </div>
                             <div style={{ color: 'var(--muted)', marginTop: '2px' }}>
                               {preview.hoursLeft}h until slot starts

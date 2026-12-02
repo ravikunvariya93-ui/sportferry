@@ -67,6 +67,9 @@ export default function SettingsClient() {
               {toggle('automation', 'refunds', 'Refund automation', 'Queue refunds for cancelled bookings.')}
               {toggle('automation', 'notifications', 'Notifications', 'Send slot-fill and booking alerts.')}
             </div>
+            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '10px' }}>
+              These flags are stored but no automation runs yet — settlements and refunds are performed manually.
+            </p>
           </div>
           <div className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>General</h2>

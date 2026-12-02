@@ -44,7 +44,7 @@ export default function PlayNowClient({ games, date }) {
           Games happening in the next 2 hours
         </p>
         <p style={{ color: 'var(--muted)', fontSize: '14px' }}>
-          {today} • Join instantly, no team required
+          {today} • Book a seat and play with whoever else joins
         </p>
       </div>
 
@@ -243,7 +243,7 @@ export default function PlayNowClient({ games, date }) {
             No games in the next 2 hours
           </h3>
           <p style={{ color: 'var(--muted)', marginBottom: '24px', fontSize: '14px' }}>
-            Be the first to create a game or book a venue for later
+            Nothing has a free spot right now. Pick a later slot on any venue below.
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link
@@ -251,22 +251,7 @@ export default function PlayNowClient({ games, date }) {
               className="btn-primary"
               style={{ padding: '12px 24px', borderRadius: '10px', fontSize: '14px' }}
             >
-              Book a Ground
-            </Link>
-            <Link
-              href="/register"
-              style={{
-                padding: '12px 24px',
-                borderRadius: '10px',
-                fontSize: '14px',
-                background: 'var(--secondary)',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--foreground)',
-                textDecoration: 'none',
-                fontWeight: '600',
-              }}
-            >
-              Create a Game
+              Browse venues
             </Link>
           </div>
         </div>
@@ -285,8 +270,8 @@ export default function PlayNowClient({ games, date }) {
       }}>
         <AlertCircle size={18} style={{ color: '#3b82f6', flexShrink: 0, marginTop: '1px' }} />
         <div style={{ fontSize: '13px', color: 'var(--muted)', lineHeight: '1.6' }}>
-          <strong style={{ color: 'var(--foreground)' }}>How it works:</strong> These are real games with available spots. 
-          Click to view the venue and book your slot. You&apos;ll join the existing game automatically.
+          <strong style={{ color: 'var(--foreground)' }}>How it works:</strong> these are real slots with free seats.
+          Open a venue, pick your slot and side, and the game confirms once the turf fills up.
         </div>
       </div>
     </div>

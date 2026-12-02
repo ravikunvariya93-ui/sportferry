@@ -46,7 +46,6 @@ Records that a vendor was paid — **no bank transfer happens in-app**. `net` fo
 - `vendoroffers` (`models/VendorOffer.js`): vendor (null = platform offer), venue (null = all the owner's venues), type RECURRING/SPECIAL, title, days[], start/end time, discountPercent or fixedPrice, validFrom/To, active.
 - `supporttickets` (`models/SupportTicket.js`): createdBy → User, venue?, subject, body, priority, status OPEN/PENDING/RESOLVED/CLOSED, replies[].
 - `platformsettings` (`models/PlatformSettings.js`): single doc — booking-rule toggles, general contact info, automation toggles. Commission is 20% in `lib/constants.js`.
-- `staff` (`models/Staff.js`): platform staff directory; name, email, phone, role, active. No auth accounts.
 
 The legacy `staffmembers` collection may still contain old records, but the app no longer has a model, routes or UI for it (vendor "Staff & Access" was removed).
 

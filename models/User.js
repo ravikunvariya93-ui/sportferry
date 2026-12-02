@@ -29,6 +29,16 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  /**
+   * Why the account is blocked. `SUSPENDED` is the reversible vendor
+   * suspension (the role is kept so it can be restored); an empty value with
+   * `blocked: true` is an ordinary account block.
+   */
+  suspensionReason: {
+    type: String,
+    enum: ['', 'SUSPENDED'],
+    default: '',
+  },
   phone: {
     type: String,
   },

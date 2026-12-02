@@ -18,12 +18,13 @@
 - **Uploads:** VENDOR/ADMIN only, image MIME check, 5MB cap, file-count cap, stored on Vercel Blob (not the app host).
 - **Input limits:** schema-level (maxlength, enums, min/max) + manual validation in handlers; refund amounts clamped 0–100; `pricePerHour` must be a positive number; bookable slots are restricted to one hour inside the 06:00–23:00 grid.
 - **Privacy:** the public availability API returns counts only to anonymous visitors (no names, no user ids); the e-ticket page requires a session and only the customer, the venue owner or an admin may open it.
+- **Accepted disclosure — `/players` directory:** name + city of players who have set a city is visible to any **signed-in** user (anonymous visitors are redirected to `/login`). Product decision, 2026-12-02: this is the intended "find players near you" behaviour, not a bug. No email, phone, role or booking data is exposed. Revisit only if a per-user visibility toggle is added to `User`.
 
 ## Known gaps (⚠ open)
 1. **Credentials login is not rate-limited** — registration, uploads, forgot-password and checkout use the shared Mongo limiter; login itself is unthrottled.
 2. **No email verification (deliberately deferred)** — registration accepts any well-formed address. Google sign-in still links to an existing account with the same email; refusing it locked out real password users. `lib/email.js` (Resend) now only sends password-reset emails.
 3. **No CSRF hardening beyond NextAuth defaults**; no extra origin checks on payment verify (signature check mitigates forgery).
-4. **No audit logging** for admin actions (role changes, withdrawal approvals, cancellations).
+4. ~~**No audit logging** for admin actions~~ — **fixed 2026-12-02.** `models/AuditLog.js` + `lib/auditLog.js` (`recordAudit`) now record refunds, settlements, payout status changes, withdrawal decisions, role/block changes and user/venue deletions, written from the handlers (never the client). Read them at `/admin/audit` (also `/api/admin/audit`). Remaining limit: writes are best-effort — a DB failure is logged to the console and swallowed so auditing can never break the action, so it is not a failsafe ledger.
 5. **`trustHost: true`** — fine behind Vercel, must be revisited if host headers are user-controllable in the deploy target.
 6. **Error detail exposure** is good (generic 500 bodies, details only to console) but no centralized logger/monitoring — production errors are only visible in Vercel logs.
 

@@ -4,7 +4,7 @@ import Booking from '@/models/Booking';
 import Venue from '@/models/Venue';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { getISTDayRange, istTodayISO, istHour, formatToAMPM } from '@/lib/ist';
+import { getISTDayRange, istTodayISO, formatToAMPM, nextBookableSlots } from '@/lib/ist';
 import { slotCapacityFor, openSeatsFor } from '@/lib/capacity';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import PlayNowClient from './PlayNowClient';
@@ -15,18 +15,6 @@ export const metadata = {
   description: 'Join games happening in the next 2 hours. Find available spots near you.',
 };
 
-function getNextSlots() {
-  // Venues sell 1-hour slots, so look at the next two full IST hours.
-  const startHour = istHour() + 1;
-  const fmt = (n) => `${String(((n % 24) + 24) % 24).padStart(2, '0')}:00`;
-
-  const slots = [];
-  for (let i = 0; i < 2; i++) {
-    slots.push({ startTime: fmt(startHour + i), endTime: fmt(startHour + i + 1) });
-  }
-  return slots;
-}
-
 export default async function PlayNowPage() {
   const session = await auth();
   if (!session) {
@@ -36,7 +24,7 @@ export default async function PlayNowPage() {
   await dbConnect();
 
   const dateStr = istTodayISO();
-  const nextSlots = getNextSlots();
+  const nextSlots = nextBookableSlots(2);
   const { startUTC, endUTC } = getISTDayRange(dateStr);
 
   // Find bookings in the upcoming slots with available spots
@@ -94,29 +82,32 @@ export default async function PlayNowPage() {
   }
 
   // Every venue should offer a joinable game in the next 2 hours, even with no
-  // bookings yet — so start one at the earliest upcoming slot (0 players).
+  // bookings yet — so start one at the earliest upcoming slot (0 players). After
+  // the last bookable hour there is no such slot, so the list stays empty.
   const nextSlot = nextSlots[0];
-  for (const v of allVenues) {
-    const vid = v._id.toString();
-    if ([...gamesMap.keys()].some(k => k.startsWith(`${vid}-`))) continue;
-    gamesMap.set(`${vid}-${nextSlot.startTime}`, {
-      venueId: vid,
-      venueName: v.name,
-      venueArea: v.area,
-      venueCity: v.city,
-      venueImage: v.images?.[0],
-      pricePerHour: v.pricePerHour,
-      discountPercent: v.discountPercent || 0,
-      rating: v.rating || 0,
-      startTime: nextSlot.startTime,
-      endTime: nextSlot.endTime,
-      playersCount: 0,
-      maxPlayers: slotCapacityFor(v.numberOfTurfs),
-      turfCount: Math.max(1, Number(v.numberOfTurfs) || 1),
-      sport: v.sportTypes?.[0] || 'Box Cricket',
-      bookings: [],
-      slotBookings: [],
-    });
+  if (nextSlot) {
+    for (const v of allVenues) {
+      const vid = v._id.toString();
+      if ([...gamesMap.keys()].some(k => k.startsWith(`${vid}-`))) continue;
+      gamesMap.set(`${vid}-${nextSlot.startTime}`, {
+        venueId: vid,
+        venueName: v.name,
+        venueArea: v.area,
+        venueCity: v.city,
+        venueImage: v.images?.[0],
+        pricePerHour: v.pricePerHour,
+        discountPercent: v.discountPercent || 0,
+        rating: v.rating || 0,
+        startTime: nextSlot.startTime,
+        endTime: nextSlot.endTime,
+        playersCount: 0,
+        maxPlayers: slotCapacityFor(v.numberOfTurfs),
+        turfCount: Math.max(1, Number(v.numberOfTurfs) || 1),
+        sport: v.sportTypes?.[0] || 'Box Cricket',
+        bookings: [],
+        slotBookings: [],
+      });
+    }
   }
 
   // Filter to games with available spots — only the seats an individual could

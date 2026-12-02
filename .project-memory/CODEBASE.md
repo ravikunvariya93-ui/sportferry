@@ -15,7 +15,7 @@ app/                    # App Router
     profile/  upload/  cities/
   admin/    # ADMIN dashboard (layout + overview, bookings, users, venues, withdrawals)
   vendor/   # VENDOR portal (dashboard, calendar, offline-booking and block-turf pages)
-  explore/  play-now/  players/  tournaments/  bookings/  profile/  profile/[id]/
+  explore/  play-now/  players/  bookings/  profile/  profile/[id]/
   venue/[id]/            # Venue detail + booking UI
   login/  register/
   cancellation-policy/  instructions/  debug/

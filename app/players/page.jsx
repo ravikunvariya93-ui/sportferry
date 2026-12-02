@@ -36,5 +36,5 @@ export default async function FindPlayersPage() {
     joined: p.createdAt.toISOString(),
   }));
 
-  return <PlayersClient players={serializedPlayers} currentUserId={session.user.id} />;
+  return <PlayersClient players={serializedPlayers} />;
 }

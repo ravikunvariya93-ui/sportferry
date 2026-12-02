@@ -62,6 +62,9 @@ export default function SettingsClient() {
         {tab === 'Notifications' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, display: 'flex', gap: '8px', alignItems: 'center' }}><Bell size={17} /> Notifications</h2>
+            <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
+              Preferences are saved now; automated alerts are not sent yet — booking updates appear in your dashboard.
+            </p>
             {[
               ['sms', 'SMS alerts'], ['email', 'Email alerts'], ['slotFill', 'Slot-fill updates'], ['reminders', 'Game reminders'],
             ].map(([key, label]) => (

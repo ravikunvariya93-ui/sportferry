@@ -49,6 +49,14 @@ const MobileNav = () => {
       { name: 'Bookings', icon: Calendar, path: '/bookings' },
       { name: 'Profile', icon: User, path: '/profile' },
     ];
+  } else {
+    // Signed out: the protected tabs would only bounce to /login, so surface
+    // the sign-in destination instead of hiding navigation entirely.
+    navItems = [
+      { name: 'Home', icon: Home, path: '/' },
+      { name: 'Explore', icon: Search, path: '/explore' },
+      { name: 'Sign In', icon: User, path: '/login' },
+    ];
   }
 
   return (

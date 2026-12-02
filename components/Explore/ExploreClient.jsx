@@ -8,8 +8,6 @@ import VenueCard from '@/components/VenueCard/VenueCard';
 import { SLOT_LABELS, isSlotLabelPast, istTodayISO, firstUpcomingSlotLabel } from '@/lib/ist';
 import { slotCapacityFor } from '@/lib/capacity';
 
-const SPORTS = ['Box Cricket'];
-
 const SORT_OPTIONS = [
   { value: 'popular',    label: 'Most Popular' },
   { value: 'price_asc',  label: 'Price: Low to High' },
@@ -40,8 +38,10 @@ export default function ExploreClient({ initialVenues }) {
   const [detectedCity, setDetectedCity]   = useState(null);
   const [geoState, setGeoState]           = useState('idle'); // idle | loading | success | denied
 
-  // Available cities from venues
+  // Available cities and sports come from the venues themselves, so the filters
+  // only ever offer something a venue can actually match.
   const availableCities = [...new Set(initialVenues.map(v => v.city).filter(Boolean))].sort();
+  const sports = [...new Set(initialVenues.flatMap(v => v.sportTypes || []))].sort();
 
   // Sync URL params on mount
   useEffect(() => {
@@ -262,7 +262,7 @@ export default function ExploreClient({ initialVenues }) {
               style={{ width: '100%', padding: '11px 14px', background: 'var(--secondary)', border: '1px solid var(--glass-border)', borderRadius: '10px', color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '14px' }}
             >
               <option value="All Sports">All Sports</option>
-              {SPORTS.map(s => <option key={s}>{s}</option>)}
+              {sports.map(s => <option key={s}>{s}</option>)}
             </select>
           </div>
 
@@ -330,7 +330,7 @@ export default function ExploreClient({ initialVenues }) {
             cursor: 'pointer', fontSize: '13px', fontWeight: '600', fontFamily: 'inherit',
           }}
         >All</button>
-        {SPORTS.map(sport => (
+        {sports.map(sport => (
           <button
             key={sport}
             onClick={() => setSelectedSport(sport)}

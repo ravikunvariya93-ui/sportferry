@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/apiGuards';
-import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
+import { apiError, forbidden, badRequest, notFound, conflict } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import User from '@/models/User';
@@ -10,6 +10,7 @@ import { COMMISSION_PERCENT } from '@/lib/constants';
 import { computeVendorPayables, settledAmountForVendor } from '@/lib/payouts';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { runBookingTransaction, lockVendorSettlement, BookingError } from '@/lib/bookingTransactions';
+import { recordAudit } from '@/lib/auditLog';
 
 /** Per-vendor pending payables from confirmed online bookings minus settled amounts. */
 async function pendingPayables(session) {
@@ -18,7 +19,7 @@ async function pendingPayables(session) {
   const bookings = await withSession(
     Booking.find({ status: 'CONFIRMED', bookingType: 'ONLINE' })
       .populate('venue', 'name owner')
-      .select('venue totalAmount')
+      .select('venue totalAmount commissionAmount commissionPercent')
   ).lean();
 
   const [batches, withdrawals, users] = await Promise.all([
@@ -44,7 +45,12 @@ async function pendingPayables(session) {
   users.forEach(u => { userMap[u._id.toString()] = u; });
 
   const rows = computeVendorPayables({
-    bookings: bookings.map(b => ({ vendorId: b.venue?.owner ? String(b.venue.owner) : null, totalAmount: b.totalAmount })),
+    bookings: bookings.map(b => ({
+      vendorId: b.venue?.owner ? String(b.venue.owner) : null,
+      totalAmount: b.totalAmount,
+      commissionAmount: b.commissionAmount,
+      commissionPercent: b.commissionPercent,
+    })),
     settledByVendor,
     commissionPercent: COMMISSION_PERCENT,
   }).map(r => {
@@ -196,6 +202,17 @@ export async function POST(request) {
 
     if (!created.length) return badRequest('Nothing payable for the selected vendors.');
 
+    // One audit row per settlement: batches only *record* that money was paid,
+    // so this log is the only independent trace of the decision.
+    for (const batch of created) {
+      await recordAudit(session, {
+        action: 'payout.settle',
+        entity: 'PayoutBatch',
+        entityId: batch._id.toString(),
+        meta: { vendor: String(batch.vendor), amount: batch.settledAmount, method, reference: batch.reference || '' },
+      });
+    }
+
     return NextResponse.json({
       created: created.length,
       total: created.reduce((sum, b) => sum + (b.settledAmount || 0), 0),
@@ -219,12 +236,35 @@ export async function PATCH(request) {
     }
 
     await dbConnect();
+    const existing = await PayoutBatch.findById(batchId);
+    if (!existing) return notFound('Payout not found.');
+
+    // Settled money must not be re-opened: flipping a COMPLETED batch to FAILED
+    // would drop it out of the settled total and make the vendor payable again,
+    // so the same earnings could be paid twice. Only in-flight batches move on.
+    if (existing.status !== 'PROCESSING') {
+      return badRequest(`A ${existing.status} payout can no longer change status.`);
+    }
+
     const update = { status };
     if (status === 'COMPLETED') update.processedAt = new Date();
     if (reference !== undefined) update.reference = String(reference).trim();
 
-    const batch = await PayoutBatch.findByIdAndUpdate(batchId, { $set: update }, { new: true });
-    if (!batch) return notFound('Payout not found.');
+    // Conditional update so a concurrent change cannot slip past the check.
+    const batch = await PayoutBatch.findOneAndUpdate(
+      { _id: batchId, status: 'PROCESSING' },
+      { $set: update },
+      { new: true }
+    );
+    if (!batch) return conflict('This payout was already updated.');
+
+    // Status changes reopen or close settled money — always trace them.
+    await recordAudit(session, {
+      action: 'payout.status',
+      entity: 'PayoutBatch',
+      entityId: batch._id.toString(),
+      meta: { from: existing.status, to: batch.status, amount: batch.settledAmount ?? batch.net ?? 0 },
+    });
 
     return NextResponse.json({ id: batch._id.toString(), status: batch.status });
   } catch (error) {

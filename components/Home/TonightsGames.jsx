@@ -62,8 +62,9 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
           const { startTime, endTime, joined, spotsLeft, maxPlayers = 12 } = bestSlot;
           const timeLabel = formatSlotLabel(startTime, endTime);
           const { finalPrice, basePrice, discountPct } = displayPriceFor(v, dateStr, startTime);
-          const skill = (v.rating || 4.5) >= 4.5 ? 'Intermediate' : 'All Levels';
-          const skillColor = skill === 'Intermediate' ? '#d97706' : '#16a34a';
+          // Show the sport actually played here — the platform has no skill
+          // level on a venue, so a "skill" badge would be invented.
+          const sport = v.sportTypes?.[0] || 'Sport';
           return (
             <Link
               key={v.id}
@@ -132,10 +133,10 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                     {finalPrice < basePrice && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>₹{basePrice}</span>}
                   </span>
                   <span style={{
-                    fontSize: 11, fontWeight: 700, color: skillColor,
-                    background: `${skillColor}1a`, padding: '3px 9px', borderRadius: '100px',
+                    fontSize: 11, fontWeight: 700, color: 'var(--primary)',
+                    background: 'rgba(22,163,74,0.1)', padding: '3px 9px', borderRadius: '100px',
                   }}>
-                    {skill}
+                    {sport}
                   </span>
                 </div>
 

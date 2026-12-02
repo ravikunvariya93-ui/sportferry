@@ -19,7 +19,7 @@ export default function InstructionsPage() {
           <Info size={32} color="var(--primary)" />
         </div>
         <h1 style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1px', marginBottom: '8px' }}>Platform Guidelines</h1>
-        <p style={{ color: 'var(--muted)', fontSize: '16px' }}>Everything you need to know about using SportFerry</p>
+        <p style={{ color: 'var(--muted)', fontSize: '16px' }}>Everything you need to know about using Sportferry</p>
       </div>
 
       {/* Tab Switcher */}
@@ -95,7 +95,7 @@ export default function InstructionsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <InstructionCard icon={<Wallet size={22} color="#10b981" />} title="Commission Structure" color="#10b981">
             <ul>
-              <li>SportFerry charges a <strong>{COMMISSION_PERCENT}% platform commission</strong> on every confirmed online booking.</li>
+              <li>Sportferry charges a <strong>{COMMISSION_PERCENT}% platform commission</strong> on every confirmed online booking.</li>
               <li>You receive <strong>{100 - COMMISSION_PERCENT}%</strong> of the booking amount.</li>
               <li>Offline bookings (walk-ins) are not charged commission.</li>
               <li>Commission is automatically deducted — no manual action needed.</li>

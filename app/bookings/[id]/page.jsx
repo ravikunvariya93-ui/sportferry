@@ -8,7 +8,8 @@ import { Trophy, MapPin, Ticket, Clock, XCircle } from 'lucide-react';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { auth } from '@/lib/auth';
-import { formatToAMPM, formatBookingDate } from '@/lib/ist';
+import { formatSlotLabel, formatBookingDate } from '@/lib/ist';
+import { formatINR } from '@/lib/format';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,7 @@ export default async function BookingTicketPage({ params }) {
 
   const details = [
     { label: 'Date', value: formatBookingDate(booking.date, { weekday: true }) },
-    { label: 'Time Slot', value: `${formatToAMPM(booking.startTime)} – ${formatToAMPM(booking.endTime)}` },
+    { label: 'Time Slot', value: formatSlotLabel(booking.startTime, booking.endTime) },
     { label: 'Sport', value: booking.sport },
     { label: 'Players', value: `${booking.playersCount} · ${booking.classification}${isOffline ? ' · Walk-in' : ''}` },
   ];
@@ -148,7 +149,7 @@ export default async function BookingTicketPage({ params }) {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>Amount</div>
-              <div style={{ fontSize: '20px', fontWeight: '800' }}>₹{booking.totalAmount ?? 0}</div>
+              <div style={{ fontSize: '20px', fontWeight: '800' }}>{formatINR(booking.totalAmount)}</div>
             </div>
           </div>
         </div>
