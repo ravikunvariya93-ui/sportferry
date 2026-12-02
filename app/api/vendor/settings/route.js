@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireVendorSession } from '@/lib/apiGuards';
-import { apiError, forbidden } from '@/lib/apiResponse';
+import { apiError, forbidden, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import VendorSettings from '@/models/VendorSettings';
 import Venue from '@/models/Venue';
@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({
       settings: {
         notifications: doc.notifications,
-        general: { ...doc.general, venueName: doc.general.venueName || venue?.name || '' },
+        general: { venueName: venue?.name || doc.general.venueName || '' },
       },
     });
   } catch (error) {
@@ -41,8 +41,13 @@ export async function PATCH(request) {
     for (const key of ['sms', 'email', 'slotFill', 'reminders']) {
       if (body.notifications?.[key] !== undefined) doc.notifications[key] = Boolean(body.notifications[key]);
     }
-    for (const key of ['venueName', 'timezone', 'currency']) {
-      if (body.general?.[key] !== undefined) doc.general[key] = String(body.general[key]).trim().slice(0, 80);
+    // The venue name players see lives on the Venue document; the settings copy
+    // is only a fallback. Write through to the real venue so the field is honest.
+    if (body.general?.venueName !== undefined) {
+      const name = String(body.general.venueName).trim().slice(0, 60);
+      if (!name) return badRequest('Venue name is required.');
+      doc.general.venueName = name;
+      await Venue.updateOne({ owner: session.user.id }, { $set: { name } });
     }
     await doc.save();
     return NextResponse.json({ ok: true });

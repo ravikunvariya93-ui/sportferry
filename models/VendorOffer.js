@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
  */
 const VendorOfferSchema = new mongoose.Schema({
   vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+  // Restrict an owner's offer to one venue. null = every venue the owner has.
+  venue: { type: mongoose.Schema.Types.ObjectId, ref: 'Venue', default: null, index: true },
   type: { type: String, enum: ['RECURRING', 'SPECIAL'], required: true },
   title: { type: String, required: true, maxlength: 80 },
   days: { type: [String], default: [] }, // Mon..Sun for recurring offers

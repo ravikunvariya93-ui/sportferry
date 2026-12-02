@@ -13,7 +13,7 @@ export default function CustomersClient({ customers }) {
   const rows = customers.filter(c => c.name?.toLowerCase().includes(search.toLowerCase()));
 
   const exportCsv = () => {
-    const csv = 'Customer,Bookings,Spent,Last booking,Type\n' + rows.map(c => [c.name, c.bookings, c.totalSpend, c.lastBookingAt ? new Date(c.lastBookingAt).toISOString().slice(0, 10) : '', c.bookings > 1 ? 'Repeat' : 'New'].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = 'Customer,Bookings,Spent,Last booking,Type\n' + rows.map(c => [c.name, c.bookings, c.spent, c.lastBookingAt ? formatBookingDate(c.lastBookingAt) : '', c.bookings > 1 ? 'Repeat' : 'New'].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a'); a.href = url; a.download = 'customers.csv'; a.click();
     URL.revokeObjectURL(url);
@@ -49,8 +49,8 @@ export default function CustomersClient({ customers }) {
               ),
             },
             { key: 'bookings', label: 'Bookings' },
-            { key: 'totalSpend', label: 'Total spend', render: c => <strong>{formatINR(c.totalSpend)}</strong> },
-            { key: 'lastBookingAt', label: 'Last booking', render: c => <span style={{ color: 'var(--muted)' }}>{c.lastBookingAt ? formatBookingDate(c.lastBookingAt, { day: '2-digit' }) : '—'}</span> },
+            { key: 'spent', label: 'Total spend', render: c => <strong>{formatINR(c.spent)}</strong> },
+            { key: 'lastBookingAt', label: 'Last booking', render: c => <span style={{ color: 'var(--muted)' }}>{c.lastBookingAt ? formatBookingDate(c.lastBookingAt) : '—'}</span> },
             {
               key: 'type', label: 'Type',
               render: c => c.bookings > 1

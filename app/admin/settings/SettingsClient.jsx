@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import { COMMISSION_PERCENT } from '@/lib/constants';
+import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import { Settings, ShieldCheck, Bell, CheckCircle2 } from 'lucide-react';
 import styles from '../admin.module.css';
 
 export default function SettingsClient() {
   const [settings, setSettings] = useState(null);
-  const [commission, setCommission] = useState(12);
+  const [commission, setCommission] = useState(COMMISSION_PERCENT);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function SettingsClient() {
           <h2 className={styles.sectionTitle} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><ShieldCheck size={17} /> Booking rules</h2>
           <div style={{ display: 'grid', gap: '10px' }}>
             {toggle('rules', 'teamMatch', 'Team match', 'An opposing team must match the same player count.')}
-            {toggle('rules', 'autoConfirm', 'Auto-confirm', 'A turf confirms at 8 players in total.')}
+            {toggle('rules', 'autoConfirm', 'Auto-confirm', `A turf confirms at ${CONFIRM_PLAYERS} players in total.`)}
             {toggle('rules', 'groupNeedsEmpty', 'Group needs empty turf', 'A group books a whole free turf.')}
             {toggle('rules', 'noDoubleBooking', 'No double booking', 'One shared calendar for online and offline slots.')}
           </div>

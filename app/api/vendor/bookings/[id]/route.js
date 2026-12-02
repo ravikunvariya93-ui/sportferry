@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
+import { COMMISSION_PERCENT } from '@/lib/constants';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import Venue from '@/models/Venue';
@@ -67,7 +68,7 @@ export async function GET(request, { params }) {
         classification: booking.classification,
         playersCount: booking.playersCount || 1,
         amount: booking.totalAmount || 0,
-        commissionPercent: booking.commissionPercent || 12,
+        commissionPercent: booking.commissionPercent ?? COMMISSION_PERCENT,
         commissionAmount: booking.commissionAmount || 0,
         status: booking.status,
         bookingType: booking.bookingType,

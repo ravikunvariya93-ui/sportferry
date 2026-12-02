@@ -9,8 +9,8 @@ import { getISTDayRange, istTodayISO, parseBookableSlot, isSlotPast, isValidDate
 import { cleanupExpiredPayments } from '@/lib/booking-utils';
 import { runBookingTransaction, lockSlot, slotLockKey, BookingError } from '@/lib/bookingTransactions';
 import { allocateBooking, turfCountOf, blockReason } from '@/lib/capacity';
-import { COMMISSION_PERCENT } from '@/lib/constants';
-import { hourlyRateFor } from '@/lib/pricing';
+import { COMMISSION_PERCENT, CURRENCY_CODE } from '@/lib/constants';
+import { priceForPlayers } from '@/lib/pricing';
 import { loadPricedVenue } from '@/lib/venueOffers';
 import { blockedTurfsInSlot } from '@/lib/blockedSlots';
 import { sharedRateLimit as rateLimit } from '@/lib/rateLimit';
@@ -111,10 +111,10 @@ export async function POST(request) {
     }
 
     const groupId = parsedCells.length > 1 ? crypto.randomUUID() : undefined;
-    // Server-authoritative per-player price for each cell (weekday/weekend/peak),
-    // with the venue's discount applied.
+    // Server-authoritative charge for each cell: the vendor's hourly rate is
+    // for a full 6-player side, pro-rated by the actual player count.
     const totalAmount = parsedCells.reduce(
-      (s, pc) => s + hourlyRateFor(pricedVenue, pc.dateStr, pc.startTime) * pc.playersCount,
+      (s, pc) => s + priceForPlayers(pricedVenue, pc.dateStr, pc.startTime, pc.playersCount),
       0
     );
 
@@ -129,7 +129,7 @@ export async function POST(request) {
 
     const options = {
       amount: totalAmount * 100, // in paisa
-      currency: "INR",
+      currency: CURRENCY_CODE,
       receipt: `rcpt_${Date.now()}`,
     };
 
@@ -191,22 +191,22 @@ export async function POST(request) {
             throw new BookingError(reason || messages[allocation.error] || 'Slot unavailable.', 409);
           }
 
-          const unitPrice = hourlyRateFor(pricedVenue, times.dateStr, times.startTime);
-          const commissionAmount = commissionOf(unitPrice * times.playersCount, COMMISSION_PERCENT);
-          allocations.push({ times, allocation, unitPrice, commissionAmount });
+          const bookingAmount = priceForPlayers(pricedVenue, times.dateStr, times.startTime, times.playersCount);
+          const commissionAmount = commissionOf(bookingAmount, COMMISSION_PERCENT);
+          allocations.push({ times, allocation, bookingAmount, commissionAmount });
         }
 
         // All slots passed — now ask Razorpay for an order.
         order = await razorpay.orders.create(options);
 
-        for (const { times, allocation, unitPrice, commissionAmount } of allocations) {
+        for (const { times, allocation, bookingAmount, commissionAmount } of allocations) {
           const booking = await Booking.create([{
             venue: venueId,
             user: authSession.user.id,
             date: times.bookingDate,
             startTime: times.startTime,
             endTime: times.endTime,
-            totalAmount: unitPrice * times.playersCount,
+            totalAmount: bookingAmount,
             commissionPercent: COMMISSION_PERCENT,
             commissionAmount,
             status: 'PAYMENT_PENDING',

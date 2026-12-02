@@ -4,16 +4,9 @@ import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Turf from '@/models/Turf';
 import { SPORT_TYPES } from '@/lib/constants';
-import { loadTurfs, nextTurfOrder, syncVenueTurfCount } from '@/lib/turfs';
+import { loadTurfs, nextTurfOrder, normalizeTurfSize, syncVenueTurfCount } from '@/lib/turfs';
 import { ownedVenue } from '@/lib/vendorAuth';
 import { serializeDoc, serializeList } from '@/lib/serialize';
-
-function parseSize(size) {
-  const length = Math.max(0, Math.floor(Number(size?.length)) || 0);
-  const width = Math.max(0, Math.floor(Number(size?.width)) || 0);
-  const unit = ['Feet', 'Metres'].includes(size?.unit) ? size.unit : 'Feet';
-  return { length, width, unit };
-}
 
 export async function GET(request) {
   try {
@@ -55,7 +48,7 @@ export async function POST(request) {
       venue: venue._id,
       name: name.trim(),
       sport,
-      size: parseSize(size),
+      size: normalizeTurfSize(size),
       surface: surface?.trim() || 'Synthetic Turf',
       playingFormat: playingFormat?.trim() || '',
       lighting: lighting !== false,

@@ -6,7 +6,7 @@ import Turf from '@/models/Turf';
 import Booking from '@/models/Booking';
 
 import { SPORT_TYPES } from '@/lib/constants';
-import { syncVenueTurfCount } from '@/lib/turfs';
+import { normalizeTurfSize, syncVenueTurfCount } from '@/lib/turfs';
 import { ownedVenue, isValidObjectId } from '@/lib/vendorAuth';
 
 async function ownedTurf(session, turfId) {
@@ -35,13 +35,7 @@ export async function PATCH(request, { params }) {
       if (!SPORT_TYPES.includes(body.sport)) return badRequest('Invalid sport.');
       turf.sport = body.sport;
     }
-    if (body.size !== undefined) {
-      turf.size = {
-        length: Math.max(0, Math.floor(Number(body.size.length)) || 0),
-        width: Math.max(0, Math.floor(Number(body.size.width)) || 0),
-        unit: ['Feet', 'Metres'].includes(body.size.unit) ? body.size.unit : 'Feet',
-      };
-    }
+    if (body.size !== undefined) turf.size = normalizeTurfSize(body.size);
     if (body.surface !== undefined) turf.surface = String(body.surface).trim() || 'Synthetic Turf';
     if (body.playingFormat !== undefined) turf.playingFormat = String(body.playingFormat).trim();
     if (body.lighting !== undefined) turf.lighting = Boolean(body.lighting);

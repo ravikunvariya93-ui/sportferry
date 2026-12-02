@@ -128,7 +128,7 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
                     <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>₹{finalPrice}</span>
-                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/player</span>
+                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/6 players/hr</span>
                     {finalPrice < basePrice && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>₹{basePrice}</span>}
                   </span>
                   <span style={{

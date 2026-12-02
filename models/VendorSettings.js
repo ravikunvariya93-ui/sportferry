@@ -11,8 +11,6 @@ const VendorSettingsSchema = new mongoose.Schema({
   },
   general: {
     venueName: { type: String, default: '' },
-    timezone: { type: String, default: 'Asia/Kolkata' },
-    currency: { type: String, default: 'INR' },
   },
 }, { timestamps: true, collection: 'vendorsettings' });
 

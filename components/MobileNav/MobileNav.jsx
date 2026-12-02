@@ -14,8 +14,9 @@ const MobileNav = () => {
   const { data: session, status } = useSession();
   const isLoading = status === 'loading';
 
-  // Admin section or loading status should not show the standard mobile nav
-  if (pathname?.startsWith('/admin') || isLoading) return null;
+  // Admin and vendor portals ship their own mobile navigation (VendorSidebar's
+  // chip strip), so the global bar would stack a second one. Loading shows nothing.
+  if (pathname?.startsWith('/admin') || pathname?.startsWith('/vendor') || isLoading) return null;
 
   const isAdmin = session?.user?.role === 'ADMIN';
   const isVendor = session?.user?.role === 'VENDOR';

@@ -34,7 +34,7 @@ venue → Venue (required) · user → User (optional — OFFLINE bookings) · b
 ⚠ **No compound indexes** — hot query is `{venue, date range, startTime, endTime}` on every availability/booking call. Add `{venue: 1, date: 1, startTime: 1}` if data grows.
 
 ### withdrawals (`models/Withdrawal.js`)
-vendor → User (required) · amount, commissionDeducted, netAmount (≥0) · status PENDING/PROCESSING/COMPLETED/REJECTED · month (1–12) + year (required) · requestedAt/processedAt · adminNotes/vendorNotes (≤500) · timestamps.
+vendor → User (required) · amount, commissionDeducted, netAmount (≥0) · status PENDING/PROCESSING/COMPLETED/REJECTED · month (1–12) + year (required) · requestedAt/processedAt · adminNotes/vendorNotes (≤500) · timestamps. The balance is already net of commission, so a new withdrawal records `netAmount = amount` and `commissionDeducted = 0`; older rows may carry the superseded synthetic gross.
 **Index:** `{vendor, month, year}` unique — enforces one withdrawal per vendor per month.
 
 ### payoutbatches (`models/PayoutBatch.js`) — admin bulk settlements (collection pinned `payoutbatches`)
@@ -42,12 +42,13 @@ vendor → User · periodStart/periodEnd · bookingsCount, gross, commission, ne
 Records that a vendor was paid — **no bank transfer happens in-app**. `net` for COMPLETED/PROCESSING batches (plus COMPLETED withdrawals) is subtracted from the vendor's confirmed-booking earnings to get their payable (`app/api/admin/payouts`, `lib/payouts.js`).
 
 ### New collections from the remaining mockups
-- `staffmembers` (`models/StaffMember.js`): vendor → User, name, email, phone, role Manager/Operator/Viewer, access, active. Records only — no separate logins.
-- `vendorsettings` (`models/VendorSettings.js`): one doc per vendor; notification toggles (sms/email/slotFill/reminders) + general (venueName, timezone, currency).
-- `vendoroffers` (`models/VendorOffer.js`): vendor (null = platform offer), type RECURRING/SPECIAL, title, days[], start/end time, discountPercent or fixedPrice, validFrom/To, active.
+- `vendorsettings` (`models/VendorSettings.js`): one doc per vendor; notification toggles (sms/email/slotFill/reminders) + general (venueName). Timezone and currency are not configurable — the app is India-only, always IST and INR.
+- `vendoroffers` (`models/VendorOffer.js`): vendor (null = platform offer), venue (null = all the owner's venues), type RECURRING/SPECIAL, title, days[], start/end time, discountPercent or fixedPrice, validFrom/To, active.
 - `supporttickets` (`models/SupportTicket.js`): createdBy → User, venue?, subject, body, priority, status OPEN/PENDING/RESOLVED/CLOSED, replies[].
-- `platformsettings` (`models/PlatformSettings.js`): single doc — booking-rule toggles, general contact info, automation toggles. Commission stays 12% in `lib/constants.js`.
+- `platformsettings` (`models/PlatformSettings.js`): single doc — booking-rule toggles, general contact info, automation toggles. Commission is 20% in `lib/constants.js`.
 - `staff` (`models/Staff.js`): platform staff directory; name, email, phone, role, active. No auth accounts.
+
+The legacy `staffmembers` collection may still contain old records, but the app no longer has a model, routes or UI for it (vendor "Staff & Access" was removed).
 
 ## Transaction usage (requires **replica set**)
 `startSession()` + `startTransaction()` in:

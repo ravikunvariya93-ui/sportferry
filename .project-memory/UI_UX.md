@@ -45,6 +45,21 @@ Measured at 390×844 before/after:
 - **The city-picker no longer auto-opens on `/register`, `/login`, `/forgot-password`, `/reset-password`** (`SUPPRESS_ON` in `components/LocationModal/LocationModal.jsx`). It used to fire 600ms after load and covered the entire mobile form; a city is not needed to create an account.
 - Verified: no horizontal overflow at 360/390/834; mobile Player and Ground Owner registration both reach their destinations; 32 suites / 217 tests pass; lint clean.
 
+### Register New Venue — turf size (2026-11-28)
+The `VenueModal` (`Register New Venue` / `Edit Venue`) now collects **Turf / Court Size (Length × Width)** with a Feet/Metres unit. One size applies to every turf at the venue; it prefills from the first turf when editing and can still be refined per turf later in Grounds & Courts.
+- `POST /api/venues` now creates real `Turf` documents (one per `numberOfTurfs`) with that size, so capacity and Grounds & Courts stay in sync instead of relying on `Venue.numberOfTurfs` alone.
+- `PATCH /api/venues/[id]` updates all existing turfs' sizes and creates any missing Turf docs for legacy venues. Callers that omit `size` leave existing sizes untouched.
+- `normalizeTurfSize` in `lib/turfs.js` is the shared parser (also used by `POST /api/vendor/turfs`).
+- Verified live with a throwaway vendor: 2 turfs created at 80×40 Feet, both changed to 100×50 Metres on edit, and a submission without size returns 400. Fixtures deleted.
+
+### Offline booking — multiple slots (2026-11-28)
+`OfflineBookingClient` (the Offline Booking page) now offers a multi-select slot picker: buttons toggle with `aria-pressed`, the header shows the selected count, and a "Selected slots" panel lists each slot with its assigned turf and a Remove action. Changing venue/date/category/player count clears the selection because the allocation preview changes. It submits `slots[]` to `POST /api/bookings`, which already groups them with one `groupId` and runs per-slot allocation in one transaction. The success screen lists all booked slots.
+- Fixed a real defect found during verification: duplicate slots in one request were accepted and allocated twice; the API now rejects them with 400 `Duplicate slots are not allowed in one booking.`
+- Verified live: API booking of 3 slots returned 201 / `slotsBooked: 3` with 3 CONFIRMED bookings sharing one group; the same through the UI produced 3 bookings at 17:00/18:00/19:00; duplicate slots returned 400. All throwaway records deleted.
+
+### Vendor bookings filters (2026-11-28)
+`VendorBookingsTable` now has status tabs (All/Confirmed/Pending/Cancelled with live counts) plus search (customer, venue, date, slot, category, status), venue, date-from/date-to, booking type and category filters, with a Clear filters action. Filtering is client-side over the bookings already loaded by `loadVendorData`; `lib/vendorData.js` now also exposes `dateISO` (IST calendar day) and `startTime` so date filters don't depend on display strings. Local booking state syncs when `router.refresh()` supplies new props. Tests cover each filter and combinations. Verified in the browser with three throwaway bookings: status/search/venue/type/category/date filters each narrowed to the expected row(s), Clear restored all three; fixtures deleted.
+
 ## Design system
 - **Font:** Outfit (Google Fonts, `@import` in `globals.css`, weights 300–700).
 - **Tokens** (CSS variables in `app/globals.css` `:root`):
@@ -81,5 +96,5 @@ Theme color `#16a34a` is also the PWA `themeColor`.
 Server page → client island pattern: `app/bookings/page.jsx` (server) renders `BookingsClient.jsx` ('use client'). Same for play-now, players, tournaments, profile, admin overview.
 
 ## Accessibility / i18n notes
-- No i18n; English only, INR/IST formatting.
+- No i18n; English only, INR/IST formatting — dates always `DD-MM-YYYY`, clocks `hh:mm A IST`, no timezone or currency selector.
 - ⚠ No systematic a11y pass (no aria audit); modals/tests exist for LocationModal only.

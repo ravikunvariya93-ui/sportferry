@@ -206,7 +206,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
             </div>
 
             <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: '16px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Pricing (₹ per player / hour) *</h3>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Pricing (₹ per 6 players / hour) *</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
                 <div><label style={labelStyle}>Weekday</label><input style={fieldStyle} inputMode="numeric" value={venue.pricing.weekday} onChange={e => setPricing({ weekday: e.target.value })} placeholder="1500" /></div>
                 <div><label style={labelStyle}>Weekend</label><input style={fieldStyle} inputMode="numeric" value={venue.pricing.weekend} onChange={e => setPricing({ weekend: e.target.value })} placeholder="1800" /></div>
@@ -271,7 +271,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
               <div><span style={{ color: 'var(--muted)' }}>Sports</span><div style={{ fontWeight: 600 }}>{venue.sportTypes.join(', ')}</div></div>
               <div><span style={{ color: 'var(--muted)' }}>Turfs</span><div style={{ fontWeight: 600 }}>{turfs.length}</div></div>
               <div><span style={{ color: 'var(--muted)' }}>Amenities</span><div style={{ fontWeight: 600 }}>{venue.amenities.join(', ') || '—'}</div></div>
-              <div><span style={{ color: 'var(--muted)' }}>Pricing</span><div style={{ fontWeight: 600 }}>₹{venue.pricing.weekday || '—'}/player/hr (weekday)</div></div>
+              <div><span style={{ color: 'var(--muted)' }}>Pricing</span><div style={{ fontWeight: 600 }}>₹{venue.pricing.weekday || '—'}/6 players/hr (weekday)</div></div>
             </div>
             <p style={{ fontSize: '12.5px', color: 'var(--muted)' }}>Submitting sends your venue for admin approval. You can edit it later.</p>
           </div>

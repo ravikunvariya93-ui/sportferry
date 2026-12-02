@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { COMMISSION_PERCENT } from '../lib/constants';
 
 const BookingSchema = new mongoose.Schema({
   venue: {
@@ -78,9 +79,11 @@ const BookingSchema = new mongoose.Schema({
     type: String,
   },
   // ── Commission Fields ─────────────────────────────────────────────────
+  // Snapshot of the platform rate at booking time. New bookings use the
+  // shared constant; older documents keep their own recorded rate.
   commissionPercent: {
     type: Number,
-    default: 12,
+    default: COMMISSION_PERCENT,
   },
   commissionAmount: {
     type: Number,

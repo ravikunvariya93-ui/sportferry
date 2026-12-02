@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COMMISSION_PERCENT } from '@/lib/constants';
 
 export const metadata = {
   title: 'Terms of Service | Sportferry',
@@ -48,7 +49,7 @@ export default function TermsOfServicePage() {
         <h2 style={headingStyle}>Venue owners</h2>
         <p style={bodyStyle}>
           Owners must honour confirmed bookings and may cancel only for valid reasons, with a full
-          refund to the player. Sportferry charges a 12% commission on bookings and records payouts
+          refund to the player. Sportferry charges a {COMMISSION_PERCENT}% commission on bookings and records payouts
           for settlement. Venue details and pricing must be kept accurate.
         </p>
       </section>

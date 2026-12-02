@@ -83,7 +83,7 @@ export default function VendorsClient() {
 
   const exportCsv = () => {
     const header = 'Vendor,Owner,Phone,City,Area,Turfs,Sports,Status,Joined\n';
-    const body = venues.map(v => [v.name, v.ownerName, v.ownerPhone, v.city, v.area, v.numberOfTurfs, (v.sportTypes || []).join(' '), v.onboardingStatus, new Date(v.joinedOn || v.createdAt).toISOString().slice(0, 10)].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const body = venues.map(v => [v.name, v.ownerName, v.ownerPhone, v.city, v.area, v.numberOfTurfs, (v.sportTypes || []).join(' '), v.onboardingStatus, formatBookingDate(v.joinedOn || v.createdAt)].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([header + body], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -144,7 +144,7 @@ export default function VendorsClient() {
                       <td>{v.numberOfTurfs || 1}</td>
                       <td style={{ fontSize: '12px' }}>{(v.sportTypes || []).join(', ')}</td>
                       <td><span className={`${styles.badge} ${STATUS_BADGE[v.onboardingStatus] || styles.badgeUser}`}>{v.onboardingStatus}</span></td>
-                      <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(v.joinedOn || v.createdAt, { day: '2-digit' })}</td>
+                      <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(v.joinedOn || v.createdAt)}</td>
                       <td>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <Link href={`/admin/vendors/${v.id}`} className={styles.iconBtn} style={{ background: 'rgba(59,130,246,0.1)', color: '#60a5fa', textDecoration: 'none' }} title="View"><Eye size={14} /></Link>

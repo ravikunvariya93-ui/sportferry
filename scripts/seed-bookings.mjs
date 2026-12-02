@@ -95,7 +95,7 @@ async function seedBookings() {
             startTime: slotStart + ':00',
             endTime: endTime,
             totalAmount: 0,
-            commissionPercent: 12,
+            commissionPercent: 20,
             commissionAmount: 0,
             status: 'CONFIRMED',
             sport,

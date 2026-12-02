@@ -2,25 +2,19 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '@/lib/clientApi';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, CalendarDays, Ban, Lock, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, Info } from 'lucide-react';
 import { istTodayISO, addDaysISO, visibleISODates, formatBookingDate } from '@/lib/ist';
 import { STATUS_STYLES, CALENDAR_LEGEND } from '@/lib/calendarStatus';
-import OfflineBookingModal from '../OfflineBookingModal';
-import BlockSlotModal from './BlockSlotModal';
 
 const LEGEND = CALENDAR_LEGEND;
 
-export default function CalendarClient({ venues, initialDate, openOffline = false }) {
-  const router = useRouter();
+export default function CalendarClient({ venues, initialDate }) {
   const today = istTodayISO();
   const [venueId, setVenueId] = useState(venues[0]?.id || '');
   const [date, setDate] = useState(initialDate || today);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null); // { slot, cell }
-  const [showOffline, setShowOffline] = useState(false);
-  const [showBlock, setShowBlock] = useState(false);
   const [view, setView] = useState('Day');
   const [multi, setMulti] = useState([]);
   const [multiLoading, setMultiLoading] = useState(false);
@@ -45,7 +39,6 @@ export default function CalendarClient({ venues, initialDate, openOffline = fals
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setSelected(null); }, [venueId, date]);
-  useEffect(() => { if (openOffline) setShowOffline(true); }, [openOffline]);
 
   // Week / Month views fetch the day grids for the visible dates and summarise them.
   useEffect(() => {
@@ -68,39 +61,11 @@ export default function CalendarClient({ venues, initialDate, openOffline = fals
 
   return (
     <>
-      {showOffline && (
-        <OfflineBookingModal
-          venues={venues}
-          initialVenueId={venueId}
-          initialDate={date}
-          initialSlot={selected?.slot}
-          onClose={() => { setShowOffline(false); if (openOffline) router.replace('/vendor/calendar'); load(); }}
-        />
-      )}
-      {showBlock && venue && (
-        <BlockSlotModal
-          venue={venue}
-          turfs={turfs}
-          initialDate={date}
-          initialSlot={selected?.slot}
-          onClose={() => setShowBlock(false)}
-          onBlocked={load}
-        />
-      )}
-
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
           <div>
-            <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.5px', marginBottom: '4px' }}>Calendar &amp; Slots</h1>
-            <p style={{ color: 'var(--muted)', fontSize: '14px' }}>View availability, manage bookings and add offline bookings.</p>
-          </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button onClick={() => setShowOffline(true)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 18px', borderRadius: '12px', fontWeight: 600, background: 'var(--secondary)', border: '1px solid var(--glass-border)', color: 'var(--foreground)', cursor: 'pointer' }}>
-              <Lock size={17} /> Add Offline Booking <span style={{ color: 'var(--primary)', fontSize: '12px' }}>(₹0)</span>
-            </button>
-            <button onClick={() => setShowBlock(true)} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 18px', borderRadius: '12px', fontWeight: 600 }}>
-              <Ban size={17} /> Block Slots
-            </button>
+            <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.5px', marginBottom: '4px' }}>Calendar</h1>
+            <p style={{ color: 'var(--muted)', fontSize: '14px' }}>View availability and manage bookings.</p>
           </div>
         </header>
 
@@ -200,7 +165,7 @@ export default function CalendarClient({ venues, initialDate, openOffline = fals
                   <th style={{ textAlign: 'left', padding: '8px', color: 'var(--muted)', fontSize: '11px', textTransform: 'uppercase' }}>Time Slot</th>
                   {multi.map(m => (
                     <th key={m.date} style={{ padding: '8px', color: 'var(--muted)', fontSize: '11px', whiteSpace: 'nowrap' }}>
-                      {formatBookingDate(`${m.date}T00:00:00Z`, { timeZone: 'UTC', year: false })}
+                      {formatBookingDate(`${m.date}T00:00:00Z`)}
                     </th>
                   ))}
                 </tr>

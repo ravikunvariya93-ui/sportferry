@@ -26,6 +26,14 @@ export default function VenueModal({ onClose, editingVenue = null }) {
     amenities: editingVenue?.amenities || [],
   });
 
+  // One size applies to every turf/court at this venue. Prefill from the first
+  // turf when editing so the values are not lost on save.
+  const [size, setSize] = useState({
+    length: editingVenue?.turfs?.[0]?.size?.length || '',
+    width: editingVenue?.turfs?.[0]?.size?.width || '',
+    unit: editingVenue?.turfs?.[0]?.size?.unit || 'Feet',
+  });
+
   // Exact location (optional) — coordinates parsed from a Google Maps link / "lat, lng".
   const [locInput, setLocInput] = useState(() => {
     const l = editingVenue?.location;
@@ -128,6 +136,10 @@ export default function VenueModal({ onClose, editingVenue = null }) {
       setError('Select at least one sport type.');
       return;
     }
+    if (Number(size.length) <= 0 || Number(size.width) <= 0) {
+      setError('Enter the turf/court length and width.');
+      return;
+    }
 
     if (submitControllerRef.current) submitControllerRef.current.abort();
     submitControllerRef.current = new AbortController();
@@ -164,7 +176,7 @@ export default function VenueModal({ onClose, editingVenue = null }) {
       }
 
       // 2. Save venue with final images array
-      const payload = { ...form, images, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
+      const payload = { ...form, size, images, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
       const url = isEdit ? `/api/venues/${editingVenue.id || editingVenue._id}` : '/api/venues';
       const method = isEdit ? 'PATCH' : 'POST';
       const res = await apiFetch(url, {
@@ -305,7 +317,7 @@ export default function VenueModal({ onClose, editingVenue = null }) {
             {/* Price + Number of Turfs */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div>
-                <label style={labelStyle}>Price Per Hour (₹) *</label>
+                <label style={labelStyle}>Price per 6 players / hour (₹) *</label>
                 <input name="pricePerHour" value={form.pricePerHour} type="number" min="1" onChange={handleChange} placeholder="e.g. 800" style={inputStyle} required />
               </div>
               <div>
@@ -314,13 +326,46 @@ export default function VenueModal({ onClose, editingVenue = null }) {
               </div>
             </div>
 
+            {/* Turf / court dimensions */}
+            <div>
+              <label style={labelStyle}>Turf / Court Size (Length × Width) *</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 110px', gap: '12px' }}>
+                <input
+                  type="number" min="1" step="1" inputMode="numeric" placeholder="Length"
+                  aria-label="Turf length"
+                  value={size.length}
+                  onChange={e => { setSize(p => ({ ...p, length: e.target.value })); setError(''); }}
+                  style={inputStyle}
+                />
+                <input
+                  type="number" min="1" step="1" inputMode="numeric" placeholder="Width"
+                  aria-label="Turf width"
+                  value={size.width}
+                  onChange={e => { setSize(p => ({ ...p, width: e.target.value })); setError(''); }}
+                  style={inputStyle}
+                />
+                <select
+                  aria-label="Size unit"
+                  value={size.unit}
+                  onChange={e => setSize(p => ({ ...p, unit: e.target.value }))}
+                  style={{ ...inputStyle, cursor: 'pointer' }}
+                >
+                  <option>Feet</option>
+                  <option>Metres</option>
+                </select>
+              </div>
+              <p style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '6px' }}>
+                Applied to every turf / court at this venue. You can edit each one later in Grounds &amp; Courts.
+              </p>
+            </div>
+
             {/* Discount */}
             <div>
               <label style={labelStyle}>Discount (%) — optional</label>
               <input name="discountPercent" value={form.discountPercent} type="number" min="0" max="90" step="1" onChange={handleChange} placeholder="0" style={inputStyle} />
               {Number(form.discountPercent) > 0 && Number(form.pricePerHour) > 0 && (
                 <p style={{ fontSize: '12px', color: 'var(--primary)', marginTop: '6px', fontWeight: '600' }}>
-                  Players pay ₹{discountedPrice(form.pricePerHour, form.discountPercent)}/hr instead of ₹{form.pricePerHour} ({Math.min(90, Math.round(Number(form.discountPercent)))}% off)
+                  Players pay ₹{discountedPrice(form.pricePerHour, form.discountPercent)}/6 players/hr instead of ₹{form.pricePerHour} ({Math.min(90, Math.round(Number(form.discountPercent)))}% off)
                 </p>
               )}
             </div>

@@ -4,7 +4,7 @@ import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { getISTDayRange, formatToAMPM, isSlotPast, isValidDateISO } from '@/lib/ist';
 import { cleanupExpiredPayments } from '@/lib/booking-utils';
-import { blocksForDate } from '@/lib/blockedSlots';
+import { blocksForDate, overlayBlockedTurfs } from '@/lib/blockedSlots';
 import { auth } from '@/lib/auth';
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
@@ -68,14 +68,14 @@ export async function GET(request, { params }) {
           total: 0, team1: 0, team2: 0,
           hasSolo: false, soloSide: null,
           team1Slots: [], team2Slots: [],
-          turfs: {},
+          turfs: [],
         };
       }
       const s = slotStats[slotKey];
 
       const turf = Math.max(1, Number(b.turf) || 1);
-      if (!s.turfs[turf]) s.turfs[turf] = emptyTurf(turf);
-      const ts = s.turfs[turf];
+      let ts = s.turfs.find(t => t.turf === turf);
+      if (!ts) { ts = emptyTurf(turf); s.turfs.push(ts); }
 
       const rosterItem = {
         // Public endpoint — never expose who booked or their id to anonymous
@@ -113,21 +113,11 @@ export async function GET(request, { params }) {
 
     // Overlay owner blocks (maintenance / events) so no channel offers them.
     const blocks = await blocksForDate(params.id, date);
-    for (const block of blocks) {
-      const key = slotKey(block.startTime, block.endTime);
-      if (!slotStats[key]) {
-        slotStats[key] = { total: 0, team1: 0, team2: 0, hasSolo: false, soloSide: null, team1Slots: [], team2Slots: [], turfs: [] };
-      }
-      const s = slotStats[key];
-      let ts = s.turfs.find(t => t.turf === block.turf);
-      if (!ts) { ts = emptyTurf(block.turf); s.turfs.push(ts); }
-      ts.blocked = true;
-      ts.blockReason = block.reason;
-    }
+    overlayBlockedTurfs(slotStats, blocks, slotKey, emptyTurf);
 
     // Expose each slot's turfs as a sorted array.
     for (const key of Object.keys(slotStats)) {
-      slotStats[key].turfs = Object.values(slotStats[key].turfs).sort((a, b) => a.turf - b.turf);
+      slotStats[key].turfs.sort((a, b) => a.turf - b.turf);
     }
 
     return NextResponse.json({ slotStats });

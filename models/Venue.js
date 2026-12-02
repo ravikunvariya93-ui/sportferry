@@ -32,6 +32,9 @@ const VenueSchema = new mongoose.Schema({
   pricePerHour: {
     type: Number,
     required: true,
+    // The create/update APIs reject anything ≤ 0 (a free venue would silently
+    // charge ₹0). The schema floor stays at 0 so legacy documents written
+    // before that rule can still be saved; it must not hard-fail existing data.
     min: [0, 'Price per hour cannot be negative.'],
   },
   // Per-day-type hourly rate. `peak` applies during PEAK_HOURS (evening) and wins

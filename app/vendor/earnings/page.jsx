@@ -56,7 +56,7 @@ export default async function VendorEarningsPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--glass-border)' }}>
-                  {['Period', 'Gross', 'Commission', 'Net', 'Status', 'Requested'].map(h => (
+                  {['Period', 'Requested', 'Paid', 'Status'].map(h => (
                     <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
@@ -65,11 +65,9 @@ export default async function VendorEarningsPage() {
                 {withdrawals.map(w => (
                   <tr key={w._id.toString()} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                     <td style={{ padding: '12px' }}>{MONTHS[w.month]} {w.year}</td>
-                    <td style={{ padding: '12px' }}>{formatINR(w.amount)}</td>
-                    <td style={{ padding: '12px', color: '#dc2626' }}>{formatINR(w.commissionDeducted)}</td>
+                    <td style={{ padding: '12px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDayMonth(w.requestedAt)}</td>
                     <td style={{ padding: '12px', fontWeight: '600' }}>{formatINR(w.netAmount)}</td>
                     <td style={{ padding: '12px' }}><StatusPill status={w.status} /></td>
-                    <td style={{ padding: '12px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDayMonth(w.requestedAt)}</td>
                   </tr>
                 ))}
               </tbody>

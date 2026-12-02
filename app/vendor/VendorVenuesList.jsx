@@ -13,7 +13,7 @@ export default function VendorVenuesList({ venues }) {
   const [editingVenue, setEditingVenue] = useState(null);
 
   const handleDeleteVenue = async (venueId) => {
-    if (!window.confirm('Are you sure you want to delete this venue? This will also delete all associated bookings.')) {
+    if (!window.confirm('Delete this venue? Past and cancelled bookings are kept as history. A venue with upcoming bookings cannot be deleted.')) {
       return;
     }
     try {

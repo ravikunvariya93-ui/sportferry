@@ -8,8 +8,8 @@ import { signOut, useSession } from 'next-auth/react';
 import { isActivePath } from '@/lib/navConfig';
 import {
   LayoutDashboard, CalendarDays, CalendarCheck, Wallet,
-  Building2, IndianRupee, Users, BarChart3, UserCog, Gamepad2, Settings,
-  Trophy, LogOut,
+  Building2, IndianRupee, Lock, Ban, Settings, ScanLine,
+  LogOut,
 } from 'lucide-react';
 
 const SECTIONS = [
@@ -17,15 +17,15 @@ const SECTIONS = [
     label: 'Overview',
     items: [
       { href: '/vendor', label: 'Dashboard', Icon: LayoutDashboard },
-      { href: '/vendor/calendar', label: 'Calendar & Slots', Icon: CalendarDays },
+      { href: '/vendor/calendar', label: 'Calendar', Icon: CalendarDays },
     ],
   },
   {
     label: 'Operations',
     items: [
       { href: '/vendor/bookings', label: 'Bookings', Icon: CalendarCheck },
-      { href: '/vendor/calendar?offline=1', label: 'Offline Booking', Icon: CalendarDays, neverActive: true },
-      { href: '/vendor/games', label: 'Game Status', Icon: Gamepad2 },
+      { href: '/vendor/offline-booking', label: 'Offline Booking', Icon: Lock },
+      { href: '/vendor/scan', label: 'Scan Ticket', Icon: ScanLine },
       { href: '/vendor/payouts', label: 'Payouts & Settlements', Icon: Wallet },
     ],
   },
@@ -34,14 +34,12 @@ const SECTIONS = [
     items: [
       { href: '/vendor/grounds', label: 'Grounds & Courts', Icon: Building2 },
       { href: '/vendor/pricing', label: 'Pricing & Rules', Icon: IndianRupee },
-      { href: '/vendor/analytics', label: 'Analytics', Icon: BarChart3 },
-      { href: '/vendor/customers', label: 'Customers', Icon: Users },
+      { href: '/vendor/block-turf', label: 'Block Turf', Icon: Ban },
     ],
   },
   {
-    label: 'Access & Settings',
+    label: 'Account',
     items: [
-      { href: '/vendor/staff', label: 'Staff & Access', Icon: UserCog },
       { href: '/vendor/settings', label: 'Settings', Icon: Settings },
     ],
   },
@@ -50,14 +48,13 @@ const SECTIONS = [
 const MOBILE_ITEMS = [
   { href: '/vendor', label: 'Dashboard' },
   { href: '/vendor/calendar', label: 'Calendar' },
+  { href: '/vendor/block-turf', label: 'Block Turf' },
   { href: '/vendor/bookings', label: 'Bookings' },
-  { href: '/vendor/games', label: 'Games' },
+  { href: '/vendor/offline-booking', label: 'Offline Booking' },
+  { href: '/vendor/scan', label: 'Scan Ticket' },
   { href: '/vendor/grounds', label: 'Grounds' },
   { href: '/vendor/pricing', label: 'Pricing' },
   { href: '/vendor/payouts', label: 'Payouts' },
-  { href: '/vendor/analytics', label: 'Analytics' },
-  { href: '/vendor/customers', label: 'Customers' },
-  { href: '/vendor/staff', label: 'Staff' },
   { href: '/vendor/settings', label: 'Settings' },
 ];
 
@@ -129,8 +126,8 @@ export default function VendorSidebar() {
       </aside>
 
       <nav className="vendor-mobile-nav">
-        {MOBILE_ITEMS.map(({ href, label }) => {
-          const active = isActivePath(pathname, href);
+        {MOBILE_ITEMS.map(({ href, label, neverActive }) => {
+          const active = isActivePath(pathname, href, { neverActive });
           return (
             <Link key={label} href={href} style={{
               padding: '8px 16px', borderRadius: '100px', fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', textDecoration: 'none',

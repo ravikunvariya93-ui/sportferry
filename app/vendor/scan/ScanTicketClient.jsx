@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import { formatBookingDate, formatSlotLabel, formatTimeIST } from '@/lib/ist';
+import { formatINR } from '@/lib/format';
 import jsQR from 'jsqr';
 import {
   Camera, CameraOff, Search, CheckCircle2, XCircle, AlertTriangle,
@@ -24,13 +26,6 @@ const VERDICT_STYLES = {
   ERROR: { color: '#dc2626', bg: 'rgba(239,68,68,0.1)' },
 };
 
-function timeLabel(t) {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  const mer = h >= 12 ? 'PM' : 'AM';
-  const hh = h % 12 || 12;
-  return `${String(hh).padStart(2, '0')}:${String(m).padStart(2, '0')} ${mer}`;
-}
 
 export default function ScanTicketClient() {
   const videoRef = useRef(null);
@@ -236,10 +231,10 @@ export default function ScanTicketClient() {
                     { label: 'Customer', value: booking.customerName },
                     { label: 'Status', value: booking.status },
                     { label: 'Players', value: `${booking.playersCount} · ${booking.classification}` },
-                    { label: 'Date', value: booking.dateISO },
-                    { label: 'Slot', value: `${timeLabel(booking.startTime)} – ${timeLabel(booking.endTime)}` },
+                    { label: 'Date', value: formatBookingDate(booking.dateISO) },
+                    { label: 'Slot', value: formatSlotLabel(booking.startTime, booking.endTime) },
                     { label: 'Venue', value: booking.venue },
-                    { label: 'Amount', value: `₹${booking.amount}` },
+                    { label: 'Amount', value: formatINR(booking.amount) },
                   ].map((d) => (
                     <div key={d.label} style={{ background: 'var(--secondary)', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '12px 14px' }}>
                       <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>{d.label}</div>
@@ -268,7 +263,7 @@ export default function ScanTicketClient() {
 
                 {(result.verdict === 'CHECKED_IN' || result.verdict === 'ALREADY_USED') && booking.checkedInAt && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#16a34a', fontWeight: '600' }}>
-                    <CheckCircle2 size={16} /> Checked in at {new Date(booking.checkedInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                    <CheckCircle2 size={16} /> Checked in at {formatTimeIST(booking.checkedInAt)} IST
                   </div>
                 )}
               </>

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { apiFetch } from '@/lib/clientApi';
-import { ShieldCheck, AlertTriangle, ArrowDownCircle } from 'lucide-react';
+import { formatINR } from '@/lib/format';
+import { ShieldCheck, AlertTriangle, ArrowDownCircle, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -13,20 +14,77 @@ const STATUS_STYLES = {
   PAYMENT_PENDING: { bg: 'rgba(59,130,246,0.1)', color: '#3b82f6', label: 'Payment Pending' },
 };
 
+const STATUS_TABS = [
+  { key: 'ALL', label: 'All' },
+  { key: 'CONFIRMED', label: 'Confirmed' },
+  { key: 'PENDING', label: 'Pending' },
+  { key: 'CANCELLED', label: 'Cancelled' },
+];
+
+export function filterVendorBookings(rows, f) {
+  const query = (f.search || '').trim().toLowerCase();
+  return (rows || []).filter(b => {
+    if (f.status && f.status !== 'ALL' && b.status !== f.status) return false;
+    if (f.venueId && b.venueId !== f.venueId) return false;
+    if (f.bookingType && b.bookingType !== f.bookingType) return false;
+    if (f.classification && b.classification !== f.classification) return false;
+    // dateISO is the IST calendar day, so filtering matches what players see.
+    if (f.dateFrom && (!b.dateISO || b.dateISO < f.dateFrom)) return false;
+    if (f.dateTo && (!b.dateISO || b.dateISO > f.dateTo)) return false;
+    if (query) {
+      const haystack = [b.userName, b.venueName, b.dateStr, b.slot, b.classification, b.status]
+        .filter(Boolean).join(' ').toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
+const EMPTY_FILTERS = { status: 'ALL', venueId: '', bookingType: '', classification: '', dateFrom: '', dateTo: '', search: '' };
+
+const controlStyle = {
+  width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--glass-border)',
+  background: 'var(--secondary)', color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '13px', outline: 'none',
+};
+const filterLabelStyle = { display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--muted)', marginBottom: '5px', textTransform: 'uppercase', letterSpacing: '0.4px' };
+
 export default function VendorBookingsTable({ bookings, title = 'All Bookings' }) {
   const router = useRouter();
   const [localBookings, setLocalBookings] = useState(bookings);
   const [loadingId, setLoadingId] = useState(null);
   const [errorId, setErrorId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   const actionControllerRef = React.useRef(null);
+
+  React.useEffect(() => {
+    setLocalBookings(bookings);
+  }, [bookings]);
 
   React.useEffect(() => {
     return () => {
       if (actionControllerRef.current) actionControllerRef.current.abort();
     };
   }, []);
+
+  const venues = useMemo(() => {
+    const map = new Map();
+    for (const b of bookings || []) {
+      if (b.venueId) map.set(b.venueId, b.venueName || 'Unknown Venue');
+    }
+    return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [bookings]);
+
+  const statusCounts = useMemo(() => {
+    const counts = { ALL: (bookings || []).length };
+    for (const b of bookings || []) counts[b.status] = (counts[b.status] || 0) + 1;
+    return counts;
+  }, [bookings]);
+
+  const filteredBookings = useMemo(() => filterVendorBookings(localBookings, filters), [localBookings, filters]);
+  const hasFilters = Boolean(filters.status !== 'ALL' || filters.venueId || filters.bookingType || filters.classification || filters.dateFrom || filters.dateTo || filters.search);
+  const updateFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
 
   const handleApprove = async (bookingId) => {
     if (actionControllerRef.current) actionControllerRef.current.abort();
@@ -62,10 +120,92 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
 
   return (
     <section className="glass-morphism" style={{ padding: '24px' }}>
-      <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px' }}>{title} ({localBookings.length})</h2>
-      {localBookings.length === 0 ? (
+      <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>{title} ({filteredBookings.length})</h2>
+
+      <div role="group" aria-label="Filter by status" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '18px' }}>
+        {STATUS_TABS.map(t => {
+          const active = filters.status === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => updateFilter('status', t.key)}
+              style={{
+                padding: '8px 14px', borderRadius: '100px', fontFamily: 'inherit', fontSize: '12px', fontWeight: '700', cursor: 'pointer',
+                background: active ? 'var(--primary)' : 'var(--secondary)',
+                color: active ? '#fff' : 'var(--foreground)',
+                border: `1px solid ${active ? 'var(--primary)' : 'var(--glass-border)'}`,
+              }}
+            >
+              {t.label} ({statusCounts[t.key] || 0})
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-search">Search</label>
+          <div style={{ position: 'relative' }}>
+            <Search size={14} aria-hidden="true" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
+            <input
+              id="vendor-booking-search"
+              type="search"
+              value={filters.search}
+              onChange={e => updateFilter('search', e.target.value)}
+              placeholder="Customer, venue, slot…"
+              style={{ ...controlStyle, paddingLeft: '32px' }}
+            />
+          </div>
+        </div>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-venue">Venue</label>
+          <select id="vendor-booking-venue" value={filters.venueId} onChange={e => updateFilter('venueId', e.target.value)} style={controlStyle}>
+            <option value="">All venues</option>
+            {venues.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-date-from">From date</label>
+          <input id="vendor-booking-date-from" type="date" value={filters.dateFrom} max={filters.dateTo || undefined} onChange={e => updateFilter('dateFrom', e.target.value)} style={controlStyle} />
+        </div>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-date-to">To date</label>
+          <input id="vendor-booking-date-to" type="date" value={filters.dateTo} min={filters.dateFrom || undefined} onChange={e => updateFilter('dateTo', e.target.value)} style={controlStyle} />
+        </div>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-type">Booking type</label>
+          <select id="vendor-booking-type" value={filters.bookingType} onChange={e => updateFilter('bookingType', e.target.value)} style={controlStyle}>
+            <option value="">All types</option>
+            <option value="ONLINE">Online</option>
+            <option value="OFFLINE">Offline</option>
+          </select>
+        </div>
+        <div>
+          <label style={filterLabelStyle} htmlFor="vendor-booking-class">Category</label>
+          <select id="vendor-booking-class" value={filters.classification} onChange={e => updateFilter('classification', e.target.value)} style={controlStyle}>
+            <option value="">All categories</option>
+            <option value="SOLO">Solo</option>
+            <option value="TEAM">Team</option>
+            <option value="GROUP">Group</option>
+          </select>
+        </div>
+      </div>
+
+      {hasFilters && (
+        <button
+          type="button"
+          onClick={() => setFilters(EMPTY_FILTERS)}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 12px', marginBottom: '16px', borderRadius: '8px', border: '1px solid var(--glass-border)', background: 'var(--secondary)', color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+        >
+          <X size={13} aria-hidden="true" /> Clear filters
+        </button>
+      )}
+
+      {filteredBookings.length === 0 ? (
         <div style={{ color: 'var(--muted)', padding: '24px', textAlign: 'center', background: 'var(--secondary)', borderRadius: '12px' }}>
-          No bookings have been made on your venues yet.
+          {hasFilters || filters.status !== 'ALL' ? 'No bookings match these filters.' : 'No bookings have been made on your venues yet.'}
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -78,7 +218,7 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
               </tr>
             </thead>
             <tbody>
-              {localBookings.map(b => {
+              {filteredBookings.map(b => {
                 const statusStyle = STATUS_STYLES[b.status] || STATUS_STYLES.PENDING;
                 const isLoading = loadingId === b.id;
                 const hasError = errorId === b.id;
@@ -105,7 +245,7 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
                     </td>
                     <td style={{ padding: '12px', whiteSpace: 'nowrap', color: 'var(--muted)' }}>{b.dateStr}</td>
                     <td style={{ padding: '12px', whiteSpace: 'nowrap', color: 'var(--muted)', fontSize: '13px' }}>{b.slot}</td>
-                    <td style={{ padding: '12px', fontWeight: '600' }}>₹{b.amount}</td>
+                    <td style={{ padding: '12px', fontWeight: '600' }}>{formatINR(b.amount)}</td>
                     <td style={{ padding: '12px' }}>
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', padding: '4px 8px', borderRadius: '6px', background: 'var(--secondary)', color: 'var(--foreground)', border: '1px solid var(--glass-border)', textTransform: 'uppercase' }}>
@@ -134,7 +274,7 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
                             )}
                             {b.refundAmount > 0 && (
                               <div style={{ color: '#16a34a', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '3px', marginTop: '2px' }}>
-                                <ArrowDownCircle size={11} /> ₹{b.refundAmount} refund ({b.refundPercent}%)
+                                <ArrowDownCircle size={11} /> {formatINR(b.refundAmount)} refund ({b.refundPercent}%)
                               </div>
                             )}
                           </div>

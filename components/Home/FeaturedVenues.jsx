@@ -67,7 +67,7 @@ function FeaturedCard({ venue }) {
           </span>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
             <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>₹{finalPrice}</span>
-            <span style={{ fontSize: 11, color: 'var(--muted)' }}>/hr</span>
+            <span style={{ fontSize: 11, color: 'var(--muted)' }}>/6 players/hr</span>
             {discount > 0 && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>₹{basePrice}</span>}
           </span>
         </div>

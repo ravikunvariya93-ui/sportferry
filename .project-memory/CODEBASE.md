@@ -14,7 +14,7 @@ app/                    # App Router
     vendor/withdrawals/
     profile/  upload/  cities/
   admin/    # ADMIN dashboard (layout + overview, bookings, users, venues, withdrawals)
-  vendor/   # VENDOR dashboard (VendorDashboardClient, OfflineBookingModal)
+  vendor/   # VENDOR portal (dashboard, calendar, offline-booking and block-turf pages)
   explore/  play-now/  players/  tournaments/  bookings/  profile/  profile/[id]/
   venue/[id]/            # Venue detail + booking UI
   login/  register/
@@ -31,11 +31,13 @@ lib/
   mongodb.js             # Cached mongoose connection (global.mongoose)
   booking-utils.js       # autoConfirmIfReady, cleanupExpiredPayments
   bookingTransactions.js # runBookingTransaction (retry on slot races), lockSlot, BookingError
-  capacity.js            # allocateBooking (side/team rules), openSeatsFor, blockReason
+  capacity.js            # PLAYERS_PER_SIDE (6/side), CONFIRM_PLAYERS (8), allocateBooking, openSeatsFor, blockReason
   razorpay.js            # The only module that talks to Razorpay: orders, payments, refunds
   refunds.js             # executeRefund — runs the refund and reports its real status
-  ist.js                 # parseSlot, parseBookableSlot, IST dates, slot labels, calendar ranges, formatBookingDate/formatToAMPM
-  format.js              # formatINR, formatNumber, formatDayMonth, formatMonthYear — shared display formatting
+  ist.js                 # parseSlot, parseBookableSlot, IST dates, slot labels, calendar ranges, formatBookingDate/formatToAMPM/formatTimeIST/formatDateTimeIST
+  format.js              # formatINR, formatNumber; date helpers delegate to formatBookingDate from lib/ist.js
+  constants.js           # COMMISSION_PERCENT, CURRENCY_CODE, IST_TIME_ZONE, DATE_FORMAT, TIME_FORMAT, DATE_TIME_FORMAT
+  platformSettings.js    # loadPlatformSettings / autoConfirmEnabled — platformsettings doc + defaults
   pricing.js             # baseHourlyRateFor, hourlyRateFor, displayPriceFor
   offers.js              # normalizeOffer, rateWithOffers (active offer applied to price)
   venueOffers.js         # attachActiveOffers, loadPricedVenue (server-only)

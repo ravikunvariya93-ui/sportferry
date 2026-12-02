@@ -24,7 +24,7 @@ const { default: dbConnect } = await import('../lib/mongodb.js');
 
 const MODELS = [
   'User', 'Venue', 'Booking', 'Turf', 'BlockedSlot', 'SlotLock', 'PayoutLock',
-  'Withdrawal', 'PayoutBatch', 'PlatformSettings', 'StaffMember', 'SupportTicket',
+  'Withdrawal', 'PayoutBatch', 'PlatformSettings', 'SupportTicket',
   'VendorSettings', 'VendorOffer', 'RateLimit',
 ];
 

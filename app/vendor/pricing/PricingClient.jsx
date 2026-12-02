@@ -50,9 +50,9 @@ function VenuePricing({ venue }) {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '14px' }}>
-        <div><label style={labelStyle}>Weekday (Mon–Fri) ₹/hr *</label><input style={fieldStyle} inputMode="numeric" value={form.weekday} onChange={e => setForm(p => ({ ...p, weekday: e.target.value }))} /></div>
-        <div><label style={labelStyle}>Weekend (Sat–Sun) ₹/hr</label><input style={fieldStyle} inputMode="numeric" value={form.weekend} onChange={e => setForm(p => ({ ...p, weekend: e.target.value }))} placeholder="same as weekday" /></div>
-        <div><label style={labelStyle}>Peak Hours (5–11 PM) ₹/hr</label><input style={fieldStyle} inputMode="numeric" value={form.peak} onChange={e => setForm(p => ({ ...p, peak: e.target.value }))} placeholder="optional" /></div>
+        <div><label style={labelStyle}>Weekday (Mon–Fri) ₹/6 players/hr *</label><input style={fieldStyle} inputMode="numeric" value={form.weekday} onChange={e => setForm(p => ({ ...p, weekday: e.target.value }))} /></div>
+        <div><label style={labelStyle}>Weekend (Sat–Sun) ₹/6 players/hr</label><input style={fieldStyle} inputMode="numeric" value={form.weekend} onChange={e => setForm(p => ({ ...p, weekend: e.target.value }))} placeholder="same as weekday" /></div>
+        <div><label style={labelStyle}>Peak Hours (5–11 PM) ₹/6 players/hr</label><input style={fieldStyle} inputMode="numeric" value={form.peak} onChange={e => setForm(p => ({ ...p, peak: e.target.value }))} placeholder="optional" /></div>
         <div><label style={labelStyle}>Discount %</label><input style={fieldStyle} inputMode="numeric" value={form.discountPercent} onChange={e => setForm(p => ({ ...p, discountPercent: e.target.value }))} /></div>
       </div>
 
@@ -60,7 +60,7 @@ function VenuePricing({ venue }) {
         <button onClick={save} disabled={saving} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 22px', borderRadius: '12px', fontWeight: 700, opacity: saving ? 0.7 : 1 }}>
           <Save size={17} /> {saving ? 'Saving…' : 'Save Pricing'}
         </button>
-        <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Effective weekday rate: <strong style={{ color: 'var(--primary)' }}>₹{preview}</strong>/player/hr</span>
+        <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Effective weekday rate: <strong style={{ color: 'var(--primary)' }}>₹{preview}</strong>/6 players/hr (₹{Math.round(preview / 6)}/player)</span>
         {saved && <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary)', fontSize: '13px', fontWeight: 600 }}><CheckCircle2 size={15} /> Saved</span>}
         {error && <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#dc2626', fontSize: '13px' }}><AlertCircle size={15} /> {error}</span>}
       </div>
@@ -68,17 +68,22 @@ function VenuePricing({ venue }) {
   );
 }
 
-const emptyOffer = (type) => ({ type, title: '', days: [], startTime: '', endTime: '', discountPercent: 10, fixedPrice: 0, validFrom: '', validTo: '', active: true });
+const emptyOffer = (type) => ({ type, title: '', days: [], startTime: '', endTime: '', discountPercent: 10, fixedPrice: 0, validFrom: '', validTo: '', active: true, venueId: '' });
 
 function Offers({ type }) {
   const [offers, setOffers] = useState([]);
+  const [venues, setVenues] = useState([]);
   const [form, setForm] = useState(emptyOffer(type));
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const res = await apiFetch('/api/vendor/offers');
-    if (res.ok) setOffers((await res.json()).offers || []);
+    if (res.ok) {
+      const data = await res.json();
+      setOffers(data.offers || []);
+      setVenues(data.venues || []);
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -91,12 +96,14 @@ function Offers({ type }) {
     else setError(apiErrorMessage(await res.json(), 'Could not save.'));
   };
   const toggle = async (o) => {
-    await apiFetch(`/api/vendor/offers/${o.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !o.active }) });
+    const res = await apiFetch(`/api/vendor/offers/${o.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !o.active }) });
+    if (!res.ok) setError(apiErrorMessage(await res.json(), 'Could not update.'));
     load();
   };
   const remove = async (id) => {
     if (!window.confirm('Delete this offer?')) return;
-    await apiFetch(`/api/vendor/offers/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`/api/vendor/offers/${id}`, { method: 'DELETE' });
+    if (!res.ok) setError(apiErrorMessage(await res.json(), 'Could not delete.'));
     load();
   };
 
@@ -118,6 +125,7 @@ function Offers({ type }) {
                 <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
                   {(o.days || []).length ? o.days.join(', ') : 'All days'}{o.startTime ? ` · ${o.startTime}–${o.endTime}` : ''}
                   {o.discountPercent ? ` · ${o.discountPercent}% off` : ` · ₹${o.fixedPrice} flat`}
+                  {` · ${venues.find(v => v.id === o.venue)?.name || 'All venues'}`}
                 </div>
               </div>
               <button onClick={() => toggle(o)} style={{ padding: '3px 10px', borderRadius: '100px', fontSize: '11px', fontWeight: 700, border: 'none', cursor: 'pointer', background: o.active ? 'rgba(22,163,74,0.12)' : 'var(--glass-bg)', color: o.active ? 'var(--primary)' : 'var(--muted)' }}>{o.active ? 'Active' : 'Inactive'}</button>
@@ -134,6 +142,12 @@ function Offers({ type }) {
               <button type="button" onClick={() => setShow(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={18} /></button>
             </div>
             <input style={fieldStyle} placeholder="Title *" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
+            <label style={labelStyle}>Applies to
+              <select style={fieldStyle} value={form.venueId} onChange={e => setForm(p => ({ ...p, venueId: e.target.value }))}>
+                <option value="">All my venues</option>
+                {venues.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            </label>
             {type === 'RECURRING' && (
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {OFFER_DAYS.map(d => (

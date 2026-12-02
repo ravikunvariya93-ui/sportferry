@@ -10,7 +10,7 @@ import styles from './VenueDetail.module.css';
 import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, buildDateChips, formatDateDDMMYYYY } from '@/lib/ist';
 import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason } from '@/lib/capacity';
 import { hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
-import { displayPriceFor, hourlyRateFor } from '@/lib/pricing';
+import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
 
 // A roster item covers as many seats as it has players — a team of 3 fills
 // three seats of its side, not one.
@@ -35,9 +35,11 @@ export default function VenueDetailClient({ venue }) {
   const { finalPrice: price, basePrice, discountPct: discount } = displayPriceFor(venue, istTodayISO());
   // The server charges the rate for the actual date+slot (peak > weekend >
   // weekday). Keep the preview on the same function so it cannot drift.
-  const priceFor = (dateISO, slotLabel) => {
+  // The vendor's hourly rate is for one full 6-player side; the charge is
+  // pro-rated by the booking's player count (₹1200 → ₹200/player).
+  const priceFor = (dateISO, slotLabel, playersCount = 1) => {
     const times = parseSlot(slotLabel);
-    return hourlyRateFor(venue, dateISO || istTodayISO(), times?.startTime || '06:00');
+    return priceForPlayers(venue, dateISO || istTodayISO(), times?.startTime || '06:00', playersCount);
   };
 
   const toDDMMYYYY = formatDateDDMMYYYY;
@@ -352,7 +354,7 @@ export default function VenueDetailClient({ venue }) {
               ? `${form.playersCount} seat${form.playersCount > 1 ? 's' : ''} • ${assignedKey === 'team2' ? 'Team B' : assignedKey === 'team1' ? 'Team A' : ''}`
               : 'Tap an available seat to pick your side'}
           </span>
-          <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary)' }}>₹{priceFor(iso, slotLabel) * form.playersCount}<span style={{ fontWeight: '400', color: 'var(--muted)' }}> total</span></span>
+          <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary)' }}>₹{priceFor(iso, slotLabel, form.playersCount)}<span style={{ fontWeight: '400', color: 'var(--muted)' }}> total</span></span>
         </div>
       </div>
     );
@@ -363,7 +365,7 @@ export default function VenueDetailClient({ venue }) {
   const mapSrc = hasLoc
     ? mapsEmbedUrl(venue.location.lat, venue.location.lng, 16)
     : `https://maps.google.com/maps?width=100%25&height=600&hl=en&q=${mapQ}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
-  const total = allCells.reduce((s, c) => s + priceFor(c.date, c.slot) * (c.playersCount || 1), 0);
+  const total = allCells.reduce((s, c) => s + priceFor(c.date, c.slot, c.playersCount || 1), 0);
 
   return (
     <div className={styles.page}>
@@ -424,7 +426,7 @@ export default function VenueDetailClient({ venue }) {
               <div style={{ padding: '16px', background: 'var(--background)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', marginBottom: '6px', fontSize: '14px' }}><IndianRupee size={16} color="var(--primary)" /> Price</div>
                 <div style={{ color: 'var(--muted)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span>₹{price} per hour per player</span>
+                  <span>₹{price} per 6 players / hour</span>
                   {discount > 0 && (
                     <>
                       <span style={{ textDecoration: 'line-through' }}>₹{basePrice}</span>
@@ -501,7 +503,7 @@ export default function VenueDetailClient({ venue }) {
               <div>
                 <span style={{ fontSize: '13px', color: 'var(--muted)', marginRight: '4px' }}>From</span>
                 <span style={{ fontSize: '28px', fontWeight: '800' }}>₹{price}</span>
-                <span style={{ fontSize: '14px', color: 'var(--muted)' }}> /hour per player</span>
+                <span style={{ fontSize: '14px', color: 'var(--muted)' }}> /6 players / hour</span>
                 {discount > 0 && (
                   <>
                     <span style={{ fontSize: '15px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>₹{basePrice}</span>
@@ -516,7 +518,7 @@ export default function VenueDetailClient({ venue }) {
               {/* Booking forms — Booking 1 first; "Add More Slots" appends Booking 2, 3… each with own date, type, players, slots, lineups */}
               {bookingForms.map((form, fi) => {
                 const hasSlot = !!form.selectedSlot;
-                const formSubtotal = hasSlot ? priceFor(form.selectedDate, form.selectedSlot) * form.playersCount : 0;
+                const formSubtotal = hasSlot ? priceFor(form.selectedDate, form.selectedSlot, form.playersCount) : 0;
                 return (
                 <div key={form.key} className={styles.dateSectionEnter} style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '16px', borderRadius: '18px', border: '1.5px solid var(--glass-border)', background: 'var(--secondary)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -681,7 +683,7 @@ export default function VenueDetailClient({ venue }) {
                 return (
                   <div key={f.key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: 'var(--muted)' }}>
                     <span>Booking {i + 1}: {toDDMMYYYY(f.selectedDate)} • {f.selectedSlot} • {f.playersCount}p</span>
-                    <span style={{ fontWeight: '700', color: 'var(--foreground)' }}>₹{priceFor(f.selectedDate, f.selectedSlot) * f.playersCount}</span>
+                    <span style={{ fontWeight: '700', color: 'var(--foreground)' }}>₹{priceFor(f.selectedDate, f.selectedSlot, f.playersCount)}</span>
                   </div>
                 );
               })}

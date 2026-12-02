@@ -12,7 +12,7 @@
 Three-sided marketplace:
 
 1. **Players** — search venues by city, book 1-hour slots (SOLO/TEAM/GROUP), pay with Razorpay, cancel per a tiered refund policy, find other players.
-2. **Venues (Vendors)** — register venues, manage bookings, record offline (walk-in) bookings, request monthly withdrawals minus a 12% platform commission.
+2. **Venues (Vendors)** — register venues, manage bookings, record offline (walk-in) bookings, request monthly withdrawals minus a 20% platform commission.
 3. **Admin** — overview stats, manage users/venues/bookings/withdrawals.
 
 ## Domain constraints that shape everything
@@ -20,7 +20,7 @@ Three-sided marketplace:
 - **Box cricket only** — `Venue.sportTypes` enum is literally `['Box Cricket']`.
 - **1-hour slots** only; capacity is **6 players per side, 12 per slot** (two team sides).
 - **Matchmaking rule:** a slot auto-confirms when combined players ≥ 6 (`autoConfirmIfReady`).
-- **Commission:** 12% hardcoded in `app/api/payments/create-order/route.js` (`COMMISSION_PERCENT`) and as the `Booking.commissionPercent` default.
+- **Commission:** 20% from `COMMISSION_PERCENT` in `lib/constants.js`, snapshotted as `Booking.commissionPercent` at creation.
 - **India-only:** IST timezone everywhere, Indian cities (`lib/indiaCities.js`), INR, Razorpay.
 
 ## Tech at a glance

@@ -12,6 +12,10 @@
 - Tests `npm test` → 32 suites / 217 tests pass; `npm run lint` → no errors (pre-existing `<img>` warnings); `npm run build` → compiled, 89 static pages.
 - Live check with a throwaway ADMIN account (created, used, deleted in the same script — 0 leftover records): login 302 → session role ADMIN; `/api/admin/users`, `/api/admin/bookings`, `/api/admin/venues`, `/api/admin/staff` 200 with the expected payloads; `/api/admin/vendors/not-an-id` → 400 `{"message":"Invalid id."}`; `/admin/users` page 200.
 
+## Commission change — 2026-11-28
+
+Platform commission is now **20%** everywhere. `COMMISSION_PERCENT` in `lib/constants.js` is the single source; it backs new `Booking.commissionPercent` snapshots, vendor payables/withdrawals, admin payouts/KPIs, revenue CSV, settings API, seed scripts and all user-facing copy/docs. Historical bookings keep their own snapshotted rate (none exist in the current DB). Verified live with a throwaway admin: `/api/admin/settings` and `/api/admin/payouts` both report `commissionPercent: 20`, and the revenue CSV header reads `Commission (20%)`; throwaway account deleted.
+
 ## Runtime
 - Dev server: `npx next dev -p 3000`, verified running, HTTP 200, warm responses <0.5s.
 - Tests: `npm test` → 32 suites / 217 tests, all pass; `npm run lint` has no errors (only pre-existing `<img>` warnings).

@@ -125,7 +125,7 @@ export async function GET(request) {
         userEmail: b.user?.email || '',
         userPhone: b.user?.phone || b.offlineCustomerPhone || '',
         date: b.date,
-        dateStr: formatBookingDate(b.date, { day: '2-digit' }),
+        dateStr: formatBookingDate(b.date),
         startTime: b.startTime,
         endTime: b.endTime,
         slot: `${b.startTime} – ${b.endTime}`,

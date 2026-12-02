@@ -101,7 +101,7 @@ export default function WithdrawalsPage() {
                   <tr>
                     <th>Vendor</th>
                     <th>Period</th>
-                    <th>Gross</th>
+                    <th>Paid</th>
                     <th>Commission</th>
                     <th>Net Payout</th>
                     <th>Status</th>

@@ -13,7 +13,7 @@ export default async function VendorDashboard() {
     redirect('/login');
   }
 
-  const { venues, bookings, kpis, earnings, sourceSplit, trend, onboarding } = await loadVendorData(session.user.id);
+  const { venues, bookings, kpis, earnings, onboarding } = await loadVendorData(session.user.id);
 
   if (onboarding.needsOnboarding) {
     redirect('/vendor/onboarding');
@@ -21,7 +21,7 @@ export default async function VendorDashboard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <VendorOverview venues={venues} kpis={kpis} earnings={earnings} sourceSplit={sourceSplit} trend={trend} />
+      <VendorOverview kpis={kpis} earnings={earnings} />
       <VendorVenuesList venues={venues} />
       <VendorBookingsTable bookings={bookings} />
     </div>

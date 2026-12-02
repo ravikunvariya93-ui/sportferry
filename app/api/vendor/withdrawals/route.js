@@ -11,6 +11,8 @@ import { istTodayISO } from '@/lib/ist';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import { settledAmountForVendor } from '@/lib/payouts';
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 export async function GET(request) {
   try {
     const session = await requireVendor();
@@ -48,7 +50,6 @@ export async function POST(request) {
 
     await dbConnect();
 
-    const now = new Date();
     const [currentYear, currentMonth] = istTodayISO().split('-').map(Number);
 
     // Check if already requested this month
@@ -60,7 +61,7 @@ export async function POST(request) {
 
     if (existing) {
       return NextResponse.json({
-        message: `You have already requested a withdrawal for ${now.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}. Status: ${existing.status}`,
+        message: `You have already requested a withdrawal for ${MONTHS[currentMonth - 1]} ${currentYear}. Status: ${existing.status}`,
       }, { status: 409 });
     }
 
@@ -96,14 +97,14 @@ export async function POST(request) {
 
     const body = await request.json().catch(() => ({}));
 
-    // `amount` (gross) and `commissionDeducted` describe THIS payout, so that
-    // amount - commissionDeducted === netAmount for every withdrawal.
-    const grossAmount = Math.round(availableBalance * 100 / (100 - COMMISSION_PERCENT));
-
+    // `availableBalance` is already net of commission (it comes from confirmed
+    // booking totals minus the platform cut), so a withdrawal pays that net
+    // amount and deducts nothing further. Deriving a "gross" by dividing by
+    // (1 - commission) invented money that was never charged.
     const withdrawal = await Withdrawal.create({
       vendor: session.user.id,
-      amount: grossAmount,
-      commissionDeducted: grossAmount - availableBalance,
+      amount: availableBalance,
+      commissionDeducted: 0,
       netAmount: availableBalance,
       month: currentMonth,
       year: currentYear,

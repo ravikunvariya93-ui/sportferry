@@ -20,7 +20,7 @@ export default function HomeHero() {
           <br />
           <span className={styles.accent}>Play with real players near you!</span>
         </h1>
-        <p className={styles.subtext}>Join or create a game and get matched with players at your convenient time.</p>
+        <p className={styles.subtext}>Join a game and get matched with players at your convenient time.</p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', maxWidth: '420px' }}>
           <Link href="/play-now" className={styles.ctaPrimary} style={{ flex: '0 0 auto' }}>
             Play Now <ArrowRight size={16} />

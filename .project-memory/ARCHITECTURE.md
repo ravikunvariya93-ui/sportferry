@@ -36,7 +36,7 @@ Request
 PAYMENT_PENDING → PENDING   [POST /api/payments/verify: HMAC signature check,
                              then autoConfirmIfReady]
 PAYMENT_PENDING → (deleted) [15-min expiry, cleanupExpiredPayments on next create-order]
-PENDING → CONFIRMED         [autoConfirmIfReady: 6 players on the turf, any split]
+PENDING → CONFIRMED         [autoConfirmIfReady: 8 players on the turf (CONFIRM_PLAYERS), any split]
 CONFIRMED/PENDING → CANCELLED [PATCH /api/bookings/:id, refund via cancellationPolicy]
 ```
 - Multi-slot purchases share a `groupId` (UUID).
@@ -59,4 +59,4 @@ Plain CSS + CSS Modules. Design tokens as CSS variables in `app/globals.css` (`-
 
 ## Build/deploy
 - `next.config.mjs`: standalone output; `images.remotePatterns` allows `images.unsplash.com`, `plus.unsplash.com`.
-- PWA-ish: `manifest: '/manifest.json'`, theme color `#16a34a`.
+- PWA-ish: `manifest: '/manifest.json'`, theme color `#16a34a`. Install icons are generated from `public/logo-icon.png` as `public/app-icon-192.png` / `public/app-icon-512.png` (the old trophy `app-icon.png` is no longer referenced); iOS also gets an `apple-touch-icon`.

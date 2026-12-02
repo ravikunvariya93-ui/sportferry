@@ -84,7 +84,7 @@ export default function UsersClient({ currentAdminId }) {
 
   const exportCsv = () => {
     const header = 'Name,Mobile,City,Joined,Games,Spend,Status\n';
-    const body = users.map(u => [u.name, u.phone, u.city, new Date(u.createdAt).toISOString().slice(0, 10), u.gamesPlayed, u.totalSpend, u.blocked ? 'Blocked' : 'Active'].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const body = users.map(u => [u.name, u.phone, u.city, formatBookingDate(u.createdAt), u.gamesPlayed, u.totalSpend, u.blocked ? 'Blocked' : 'Active'].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([header + body], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'users.csv'; a.click();
@@ -153,7 +153,7 @@ export default function UsersClient({ currentAdminId }) {
                       </td>
                       <td style={{ fontSize: '12px' }}>{u.phone || '—'}</td>
                       <td style={{ fontSize: '12px' }}>{u.city || '—'}</td>
-                      <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(u.createdAt, { day: '2-digit' })}</td>
+                      <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(u.createdAt)}</td>
                       <td>{u.gamesPlayed}</td>
                       <td style={{ fontWeight: 600 }}>{formatINR(u.totalSpend)}</td>
                       <td><span className={`${styles.badge} ${u.blocked ? styles.badgeCancelled : styles.badgeConfirmed}`}>{u.blocked ? 'Blocked' : 'Active'}</span></td>

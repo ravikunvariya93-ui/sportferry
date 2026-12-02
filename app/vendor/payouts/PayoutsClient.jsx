@@ -3,8 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
+import { formatBookingDate } from '@/lib/ist';
 import Link from 'next/link';
 import { Wallet, Download } from 'lucide-react';
+
+const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function PayoutsClient() {
   const [data, setData] = useState(null);
@@ -15,9 +18,10 @@ export default function PayoutsClient() {
 
   const exportCsv = () => {
     if (!data) return;
-    const rows = [...data.batches.map(b => ([b.periodStart, b.periodEnd, b.gross, b.commission, b.net, b.status, b.method, b.reference])),
-      ...data.withdrawals.map(w => ([`${w.month}/${w.year}`, '', w.amount, w.commissionDeducted, w.netAmount, w.status, 'Withdrawal', '']))];
-    const csv = 'Period,End,Gross,Commission,Net,Status,Method,Reference\n' + rows.map(r => r.map(x => `"${String(x ?? '').slice(0, 10).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const cell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const rows = [...data.batches.map(b => ([formatBookingDate(b.periodStart), formatBookingDate(b.periodEnd), b.gross, b.commission, b.net, b.status, b.method, b.reference])),
+      ...data.withdrawals.map(w => ([`${MONTHS[w.month]} ${w.year}`, '', '', '', w.netAmount, w.status, 'Withdrawal', '']))];
+    const csv = 'Period,End,Gross,Commission,Net,Status,Method,Reference\n' + rows.map(r => r.map(cell).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a'); a.href = url; a.download = 'payout-statement.csv'; a.click();
     URL.revokeObjectURL(url);
@@ -66,15 +70,15 @@ export default function PayoutsClient() {
               <tbody>
                 {data.batches.map(b => (
                   <tr key={b.id} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                    <td style={{ padding: '10px' }}>{new Date(b.periodStart).toLocaleDateString('en-IN')} – {new Date(b.periodEnd).toLocaleDateString('en-IN')}</td>
+                    <td style={{ padding: '10px' }}>{formatBookingDate(b.periodStart)} – {formatBookingDate(b.periodEnd)}</td>
                     <td>{formatINR(b.gross)}</td><td>{formatINR(b.commission)}</td><td style={{ fontWeight: 700 }}>{formatINR(b.net)}</td>
                     <td>{b.status}</td><td>{b.method}</td><td>{b.reference || '—'}</td>
                   </tr>
                 ))}
                 {data.withdrawals.map(w => (
                   <tr key={w.id} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                    <td style={{ padding: '10px' }}>{w.month}/{w.year}</td>
-                    <td>{formatINR(w.amount)}</td><td>{formatINR(w.commissionDeducted)}</td><td style={{ fontWeight: 700 }}>{formatINR(w.netAmount)}</td>
+                    <td style={{ padding: '10px' }}>{`${MONTHS[w.month]} ${w.year}`}</td>
+                    <td>—</td><td>—</td><td style={{ fontWeight: 700 }}>{formatINR(w.netAmount)}</td>
                     <td>{w.status}</td><td>Withdrawal</td><td>—</td>
                   </tr>
                 ))}

@@ -1,54 +1,172 @@
 .footer {
-  background: var(--secondary);
-  border-top: 1px solid var(--glass-border);
-  padding: 60px 0 30px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin-top: auto;
+  padding: 72px 0 28px;
+  background: linear-gradient(135deg, var(--footer-bg) 0%, var(--footer-bg-deep) 72%);
+  color: var(--footer-text);
+}
+
+.photoOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url('/assets/box-cricket-footer.jpg');
+  background-position: center 45%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: var(--footer-photo-opacity);
+  filter: grayscale(0.35) saturate(0.85);
+}
+
+.glowOne,
+.glowTwo,
+.texture {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.glowOne {
+  background: radial-gradient(circle at 12% 16%, var(--footer-glow), transparent 42%);
+}
+
+.glowTwo {
+  background: radial-gradient(circle at 88% 78%, var(--footer-glow), transparent 38%);
+  opacity: 0.7;
+}
+
+.texture {
+  background-image: radial-gradient(var(--footer-glass-border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.35;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, transparent);
 }
 
 .inner {
+  position: relative;
+  z-index: 1;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 var(--footer-spacing);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 40px;
+  grid-template-columns: 1.35fr 1fr 1.15fr;
+  gap: var(--footer-spacing);
+}
+
+.panel {
+  position: relative;
+  padding: 28px;
+  border-radius: var(--footer-radius);
+  border: 1px solid var(--footer-glass-border);
+  background: var(--footer-glass);
+  backdrop-filter: blur(var(--footer-blur));
+  -webkit-backdrop-filter: blur(var(--footer-blur));
+}
+
+.ownerPanel {
+  background: var(--footer-glass-strong);
+}
+
+.brandTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.logoChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--secondary);
+  flex-shrink: 0;
 }
 
 .brandLogo {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
-  margin-bottom: 10px;
+}
+
+.badge {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--footer-glass-border);
+  background: var(--footer-glass-strong);
+  color: var(--footer-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .brandName {
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: -1.5px;
-  color: var(--primary);
-  margin: 0 0 16px;
+  margin: 0 0 12px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.1;
 }
 
-.desc {
-  color: var(--muted);
-  font-size: 14px;
+.desc,
+.ownerDesc {
+  margin: 0 0 24px;
+  color: var(--footer-muted);
+  font-size: 15px;
   line-height: 1.6;
-  margin: 0 0 20px;
+  max-width: 34ch;
 }
 
-.socials {
-  display: flex;
-  gap: 12px;
+.cta,
+.outlineCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
-.socialLink {
-  color: var(--muted);
+.cta {
+  background: var(--footer-accent);
+  color: var(--secondary);
+}
+
+.outlineCta {
+  border: 1px solid var(--footer-glass-border);
+  background: transparent;
+  color: var(--footer-text);
 }
 
 .colTitle {
+  position: relative;
+  margin: 0 0 20px;
   font-size: 16px;
   font-weight: 700;
-  margin: 0 0 20px;
+  line-height: 1.3;
+}
+
+.colTitle::after {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 2px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--footer-accent);
 }
 
 .list {
@@ -57,77 +175,204 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
+  gap: 8px;
 }
 
 .link {
-  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--footer-muted);
+  font-size: 14px;
   text-decoration: none;
 }
 
-.contactItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
+.eyebrow {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--footer-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ownerTitle {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ownerDesc {
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.bottomWrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 48px auto 0;
+  padding: 24px var(--footer-spacing) 0;
+  border-top: 1px solid var(--footer-glass-border);
 }
 
 .bottom {
-  max-width: 1200px;
-  margin: 40px auto 0;
-  padding: 20px;
-  border-top: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   text-align: center;
-  color: var(--muted);
-  font-size: 12px;
 }
 
-/* ── Compact footer on mobile ── */
-@media (max-width: 768px) {
+.copyright {
+  margin: 0;
+  color: var(--footer-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.credit {
+  margin: 0;
+  color: var(--footer-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.creditLink {
+  color: var(--footer-accent);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+
+.cta:focus-visible,
+.outlineCta:focus-visible,
+.link:focus-visible,
+.creditLink:focus-visible {
+  outline: 2px solid var(--footer-accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+@keyframes footer-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation: footer-enter var(--footer-duration) var(--footer-ease) both;
+  }
+
+  .linkPanel {
+    animation-delay: 80ms;
+  }
+
+  .ownerPanel {
+    animation-delay: 160ms;
+  }
+
+  .cta,
+  .outlineCta,
+  .link,
+  .creditLink {
+    transition-property: transform, color, background-color, border-color;
+    transition-duration: var(--footer-hover-duration);
+    transition-timing-function: var(--footer-ease);
+  }
+
+  .cta:hover,
+  .outlineCta:hover {
+    transform: translateY(-2px);
+  }
+
+  .cta:hover {
+    background: var(--footer-accent-hover);
+  }
+
+  .outlineCta:hover {
+    border-color: var(--footer-accent);
+  }
+
+  .link:hover {
+    transform: translateX(4px);
+    color: var(--footer-text);
+  }
+
+  .creditLink:hover {
+    color: var(--footer-text);
+  }
+}
+
+@media (max-width: 1024px) {
   .footer {
-    padding: 26px 0 14px;
+    padding-top: 56px;
   }
 
   .inner {
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .brandPanel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer {
+    padding: 40px 0 24px;
+  }
+
+  .inner {
+    grid-template-columns: 1fr;
+    gap: 16px;
     padding: 0 16px;
   }
 
-  .brand {
-    grid-column: 1 / -1;
+  .panel {
+    padding: 22px;
+  }
+
+  .brandPanel {
+    grid-column: auto;
   }
 
   .brandName {
-    font-size: 17px;
-    letter-spacing: -0.8px;
-    margin-bottom: 8px;
+    font-size: 22px;
   }
 
-  .desc {
+  .desc,
+  .ownerDesc,
+  .link {
+    font-size: 14px;
+  }
+
+  .cta,
+  .outlineCta {
+    width: 100%;
+  }
+
+  .bottomWrap {
+    margin-top: 32px;
+    padding-top: 20px;
+  }
+
+  .copyright {
     font-size: 12.5px;
-    line-height: 1.5;
-    margin-bottom: 12px;
   }
 
-  .socials {
-    gap: 14px;
-  }
-
-  .colTitle {
-    font-size: 13px;
-    margin-bottom: 10px;
-  }
-
-  .list {
-    gap: 7px;
-    font-size: 13px;
-  }
-
-  .bottom {
-    margin-top: 20px;
-    padding: 12px 16px;
-    font-size: 11px;
+  .credit {
+    font-size: 13.5px;
   }
 }

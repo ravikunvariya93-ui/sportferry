@@ -19,7 +19,9 @@ export async function PATCH(request, { params }) {
     if (body.active !== undefined && Object.keys(body).length === 1) {
       offer.active = Boolean(body.active);
     } else {
-      const parsed = normalizeOffer({ ...offer.toObject(), ...body }, { vendorId: offer.vendor || null, allowPlatform: true });
+      // preserve the venue scope when the caller only edits other fields
+      const venueId = body.venueId ?? (offer.venue ? offer.venue.toString() : null);
+      const parsed = normalizeOffer({ ...offer.toObject(), ...body }, { vendorId: offer.vendor || null, venueId, allowPlatform: true });
       if (parsed.error) return badRequest(parsed.error);
       Object.assign(offer, parsed.value);
     }

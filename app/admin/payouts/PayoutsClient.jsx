@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
+import { COMMISSION_PERCENT } from '@/lib/constants';
 import Link from 'next/link';
 import { Wallet, RefreshCw, Send, CheckCircle2, XCircle } from 'lucide-react';
 import styles from '../admin.module.css';
@@ -82,7 +83,7 @@ export default function PayoutsClient() {
       <div className={styles.statsGrid}>
         {[
           ['Gross Booking Value', formatINR(k.gross), '#22c55e'],
-          [`Sportferry Commission (${k.commissionPercent ?? 12}%)`, formatINR(k.commission), '#8b5cf6'],
+          [`Sportferry Commission (${k.commissionPercent ?? COMMISSION_PERCENT}%)`, formatINR(k.commission), '#8b5cf6'],
           ['Payable to Vendors', formatINR(k.payable), '#3b82f6'],
           [`Pending Payouts (${k.pendingCount ?? 0})`, formatINR(k.payable), '#f59e0b'],
         ].map(([label, value, color]) => (

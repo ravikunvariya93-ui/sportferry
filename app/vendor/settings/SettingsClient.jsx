@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import { COMMISSION_PERCENT } from '@/lib/constants';
+import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import Link from 'next/link';
 import { Settings, Bell, ShieldCheck, LifeBuoy, CheckCircle2 } from 'lucide-react';
 
@@ -53,12 +55,6 @@ export default function SettingsClient() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, display: 'flex', gap: '8px', alignItems: 'center' }}><Settings size={17} /> General</h2>
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Venue name<input style={fieldStyle} value={settings.general.venueName} onChange={e => setSettings(p => ({ ...p, general: { ...p.general, venueName: e.target.value } }))} /></label>
-            <label style={{ fontSize: '13px', fontWeight: 600 }}>Timezone
-              <select style={fieldStyle} value={settings.general.timezone} onChange={e => { const v = e.target.value; setSettings(p => ({ ...p, general: { ...p.general, timezone: v } })); patch({ general: { timezone: v } }); }}>
-                <option value="Asia/Kolkata">Asia/Kolkata (IST)</option><option value="UTC">UTC</option>
-              </select>
-            </label>
-            <label style={{ fontSize: '13px', fontWeight: 600 }}>Currency<input style={fieldStyle} value={settings.general.currency} onChange={e => setSettings(p => ({ ...p, general: { ...p.general, currency: e.target.value } }))} /></label>
             <button onClick={() => patch({ general: settings.general })} className="btn-primary" style={{ padding: '12px 20px', borderRadius: '10px', fontWeight: 700 }}>Save changes</button>
           </div>
         )}
@@ -86,10 +82,10 @@ export default function SettingsClient() {
             <h2 style={{ fontSize: '16px', fontWeight: 700, display: 'flex', gap: '8px', alignItems: 'center' }}><ShieldCheck size={17} /> Booking Rules</h2>
             {[
               ['Team Booking (3–6 players)', 'If a team of 3–6 players books on one side, the opposite side needs a team of the same size.'],
-              ['Solo Booking', 'When 8 players book, the game confirms regardless of sides.'],
+              ['Solo Booking', `When ${CONFIRM_PLAYERS} players book on a turf, the game confirms regardless of sides.`],
               ['Group Booking', 'Book the entire turf for your group — no other players can join.'],
               ['No double booking', 'One shared calendar for online and offline bookings.'],
-              ['Commission', '12% on confirmed online bookings; 0% on your own offline bookings.'],
+              ['Commission', `${COMMISSION_PERCENT}% on confirmed online bookings; 0% on your own offline bookings.`],
             ].map(([title, text]) => (
               <div key={title} style={{ padding: '14px', borderRadius: '10px', background: 'var(--secondary)', border: '1px solid var(--glass-border)' }}>
                 <div style={{ fontWeight: 700, fontSize: '13.5px' }}>{title}</div>

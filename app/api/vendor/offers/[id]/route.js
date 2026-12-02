@@ -3,6 +3,7 @@ import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import VendorOffer from '@/models/VendorOffer';
+import Venue from '@/models/Venue';
 
 import { isValidObjectId } from '@/lib/vendorAuth';
 import { normalizeOffer } from '@/lib/offers';
@@ -27,7 +28,12 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ ok: true });
     }
 
-    const parsed = normalizeOffer({ ...offer.toObject(), ...body }, { vendorId: session.user.id });
+    const venueId = body.venueId ?? (offer.venue ? offer.venue.toString() : null);
+    if (venueId) {
+      const owned = await Venue.findOne({ _id: venueId, owner: session.user.id }).select('_id').lean();
+      if (!owned) return badRequest('Pick one of your venues.');
+    }
+    const parsed = normalizeOffer({ ...offer.toObject(), ...body }, { vendorId: session.user.id, venueId });
     if (parsed.error) return badRequest(parsed.error);
     Object.assign(offer, parsed.value);
     await offer.save();

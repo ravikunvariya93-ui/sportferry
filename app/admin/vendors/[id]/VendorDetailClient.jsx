@@ -90,7 +90,7 @@ export default function VendorDetailClient({ venueId }) {
               <tbody>
                 {[['Owner', owner.name], ['Mobile', owner.phone || '—'], ['Email', owner.email || '—'], ['City', owner.city || venue.city],
                   ['Address', venue.address], ['Sports', (venue.sportTypes || []).join(', ') || '—'], ['Turfs', `${turfs.length}`],
-                  ['Joined On', formatBookingDate(venue.joinedOn, { day: '2-digit' })]].map(([k, v]) => (
+                  ['Joined On', formatBookingDate(venue.joinedOn)]].map(([k, v]) => (
                   <tr key={k}><td style={{ color: '#64748b', width: '42%' }}>{k}</td><td style={{ fontWeight: 600, color: 'var(--admin-text-main)' }}>{v}</td></tr>
                 ))}
               </tbody>

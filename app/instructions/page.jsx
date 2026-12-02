@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { COMMISSION_PERCENT } from '@/lib/constants';
 import { Users, Building2, Shield, Clock, CreditCard, AlertTriangle, CheckCircle, Wallet, Info, Zap } from 'lucide-react';
 
 const TABS = [
@@ -94,8 +95,8 @@ export default function InstructionsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <InstructionCard icon={<Wallet size={22} color="#10b981" />} title="Commission Structure" color="#10b981">
             <ul>
-              <li>SportFerry charges a <strong>12% platform commission</strong> on every confirmed online booking.</li>
-              <li>You receive <strong>88%</strong> of the booking amount.</li>
+              <li>SportFerry charges a <strong>{COMMISSION_PERCENT}% platform commission</strong> on every confirmed online booking.</li>
+              <li>You receive <strong>{100 - COMMISSION_PERCENT}%</strong> of the booking amount.</li>
               <li>Offline bookings (walk-ins) are not charged commission.</li>
               <li>Commission is automatically deducted — no manual action needed.</li>
             </ul>
@@ -120,7 +121,7 @@ export default function InstructionsPage() {
           <InstructionCard icon={<CreditCard size={22} color="#8b5cf6" />} title="Monthly Withdrawals" color="#8b5cf6">
             <ul>
               <li>You can request <strong>one withdrawal per month</strong> from your dashboard.</li>
-              <li>Withdrawal amount = Total confirmed earnings − 12% commission − previously withdrawn amounts.</li>
+              <li>Withdrawal amount = Total confirmed earnings − {COMMISSION_PERCENT}% commission − previously withdrawn amounts.</li>
               <li>Admin reviews and processes withdrawal requests.</li>
               <li>Payouts are typically completed within <strong>7-10 business days</strong>.</li>
             </ul>

@@ -12,6 +12,7 @@ import { COMMISSION_PERCENT } from '@/lib/constants';
 import { blockedTurfsInSlot } from '@/lib/blockedSlots';
 import { autoConfirmIfReady } from '@/lib/booking-utils';
 import { bookingDateFor, classificationLimitError } from '@/lib/bookingInput';
+import { isValidObjectId } from '@/lib/vendorAuth';
 
 export async function POST(request) {
   try {
@@ -39,6 +40,9 @@ export async function POST(request) {
     // 1. Basic Validation
     if (!venueId || !date || slotList.length === 0 || !sport || !classification) {
       return badRequest('Missing required fields.');
+    }
+    if (!isValidObjectId(venueId)) {
+      return badRequest('Invalid venue id.');
     }
     if (!['SOLO', 'TEAM', 'GROUP'].includes(classification)) {
       return badRequest('Invalid classification.');
@@ -84,6 +88,13 @@ export async function POST(request) {
         return badRequest('That slot has already started. Choose a future slot.');
       }
       parsedSlots.push(times);
+    }
+
+    // Two identical slots in one request would allocate two bookings against
+    // the same capacity check — reject them here, not after money/turf movement.
+    const slotKeys = parsedSlots.map(t => `${t.startTime}-${t.endTime}`);
+    if (new Set(slotKeys).size !== slotKeys.length) {
+      return badRequest('Duplicate slots are not allowed in one booking.');
     }
 
     const classificationError = classificationLimitError(classification, playersCount);

@@ -1,4 +1,8 @@
+import { NextResponse } from 'next/server';
 import { apiError, forbidden } from '@/lib/apiResponse';
+import { COMMISSION_PERCENT } from '@/lib/constants';
+import { formatDateDDMMYYYY } from '@/lib/ist';
+import { commissionOf } from '@/lib/payouts';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import Venue from '@/models/Venue';
@@ -26,7 +30,7 @@ export async function GET(request) {
         .sort({ createdAt: -1 }).limit(5000).lean();
       return csvResponse(
         ['Booking', 'Date', 'Slot', 'Venue', 'City', 'Customer', 'Type', 'Class', 'Amount', 'Status'],
-        rows.map((b, i) => [b._id.toString().slice(-5).toUpperCase(), new Date(b.date).toISOString().slice(0, 10), `${b.startTime}-${b.endTime}`, b.venue?.name, b.venue?.city, b.user?.name || b.offlineCustomerName || '', b.bookingType, b.classification, b.totalAmount, b.status])
+        rows.map((b, i) => [b._id.toString().slice(-5).toUpperCase(), formatDateDDMMYYYY(new Date(b.date).toISOString().slice(0, 10)), `${b.startTime}-${b.endTime}`, b.venue?.name, b.venue?.city, b.user?.name || b.offlineCustomerName || '', b.bookingType, b.classification, b.totalAmount, b.status])
       );
     }
 
@@ -38,8 +42,11 @@ export async function GET(request) {
         { $group: { _id: '$venue', bookings: { $sum: 1 }, gross: { $sum: '$totalAmount' }, name: { $first: '$v.name' }, city: { $first: '$v.city' } } },
         { $sort: { gross: -1 } },
       ]);
-      return csvResponse(['Venue', 'City', 'Bookings', 'Gross', 'Commission (12%)', 'Net'],
-        rows.map(r => [r.name, r.city, r.bookings, r.gross, Math.round(r.gross * 0.12), r.gross - Math.round(r.gross * 0.12)]));
+      return csvResponse(['Venue', 'City', 'Bookings', 'Gross', `Commission (${COMMISSION_PERCENT}%)`, 'Net'],
+        rows.map(r => {
+          const commission = commissionOf(r.gross, COMMISSION_PERCENT);
+          return [r.name, r.city, r.bookings, r.gross, commission, r.gross - commission];
+        }));
     }
 
     const venues = await Venue.find({}).populate('owner', 'name email').select('name city area numberOfTurfs sportTypes onboardingStatus').lean();

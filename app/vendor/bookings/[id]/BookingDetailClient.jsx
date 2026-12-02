@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
+import { formatBookingDate, formatDateTimeIST, formatSlotLabel } from '@/lib/ist';
 import Link from 'next/link';
-import { ArrowLeft, Trophy, MapPin, Clock, Users, IndianRupee, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Trophy, MapPin, Clock, Users, IndianRupee, CheckCircle2 } from 'lucide-react';
 
 const BADGE = { CONFIRMED: '#16a34a', PENDING: '#d97706', CANCELLED: '#dc2626', PAYMENT_PENDING: '#3b82f6' };
 
@@ -38,11 +39,6 @@ export default function BookingDetailClient({ bookingId }) {
   if (!data) return <div style={{ color: 'var(--muted)', padding: '24px' }}>Booking not found.</div>;
 
   const b = data.booking;
-  const slotFmt = (t) => {
-    const [h, m] = String(t).split(':').map(Number);
-    const ap = h >= 12 ? 'PM' : 'AM';
-    return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`;
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -68,7 +64,7 @@ export default function BookingDetailClient({ bookingId }) {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px,1fr))', gap: '12px' }}>
             {[
-              [Clock, 'Date & time', `${b.date} · ${slotFmt(b.startTime)} – ${slotFmt(b.endTime)}`],
+              [Clock, 'Date & time', `${formatBookingDate(b.date)} · ${formatSlotLabel(b.startTime, b.endTime)}`],
               [MapPin, 'Turf', `Turf ${b.turf}`],
               [Users, 'Players', `${b.playersCount}`],
               [IndianRupee, 'Amount', formatINR(b.amount)],
@@ -115,7 +111,7 @@ export default function BookingDetailClient({ bookingId }) {
                   <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: t.done ? 'var(--primary)' : 'var(--glass-border)', marginTop: '4px', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontSize: '13px', fontWeight: 600 }}>{t.label}</div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>{t.at ? new Date(t.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>{t.at ? formatDateTimeIST(t.at) : '—'}</div>
                   </div>
                 </div>
               ))}

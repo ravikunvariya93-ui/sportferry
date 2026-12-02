@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MapPin, Clock, Users, Star, Zap, AlertCircle } from 'lucide-react';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 import { discountPercentOf, discountedPrice } from '@/lib/pricing';
+import { formatBookingDate } from '@/lib/ist';
 
 export default function PlayNowClient({ games, date }) {
   const [selectedCity, setSelectedCity] = useState('All Cities');
@@ -21,11 +22,7 @@ export default function PlayNowClient({ games, date }) {
     return ra - rb || a.spotsLeft - b.spotsLeft;
   });
 
-  const today = new Date().toLocaleDateString('en-IN', { 
-    weekday: 'long', 
-    day: 'numeric', 
-    month: 'short' 
-  });
+  const today = formatBookingDate(new Date(), { weekday: true });
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px 20px 80px' }}>
@@ -182,7 +179,7 @@ export default function PlayNowClient({ games, date }) {
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary)' }}>
                       ₹{discountedPrice(game.pricePerHour, game.discountPercent)}
-                      <span style={{ fontSize: '11px', fontWeight: '400', color: 'var(--muted)' }}>/hr</span>
+                      <span style={{ fontSize: '11px', fontWeight: '400', color: 'var(--muted)' }}>/6 players/hr</span>
                       {discountPercentOf(game) > 0 && (
                         <span style={{ fontSize: '12px', fontWeight: '400', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '6px' }}>
                           ₹{game.pricePerHour}
