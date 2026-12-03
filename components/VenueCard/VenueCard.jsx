@@ -4,6 +4,7 @@ import React from 'react';
 import { MapPin, Star, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { displayPriceFor } from '@/lib/pricing';
+import { formatINR } from '@/lib/format';
 import { istTodayISO } from '@/lib/ist';
 
 const SPORT_COLORS = {
@@ -145,10 +146,10 @@ export default function VenueCard({ venue, showBookedCount = true }) {
           {/* Price + CTA */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <span style={{ fontSize: '22px', fontWeight: '800', color: 'var(--primary)' }}>₹{finalPrice}</span>
-              <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: '400' }}>/6 players/hr</span>
+              <span style={{ fontSize: '22px', fontWeight: '800', color: 'var(--primary)' }}>{formatINR(finalPrice)}</span>
+              <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: '400' }}>/hour</span>
               {finalPrice < basePrice && (
-                <span style={{ fontSize: '13px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>₹{basePrice}</span>
+                <span style={{ fontSize: '13px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>{formatINR(basePrice)}</span>
               )}
             </div>
             <div style={{

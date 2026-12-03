@@ -3,8 +3,9 @@ import { apiError, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { getISTDayRange, formatToAMPM, isSlotPast, isValidDateISO } from '@/lib/ist';
-import { cleanupExpiredPayments } from '@/lib/booking-utils';
+
 import { blocksForDate, overlayBlockedTurfs } from '@/lib/blockedSlots';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { auth } from '@/lib/auth';
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
@@ -33,8 +34,10 @@ export async function GET(request, { params }) {
 
     await dbConnect();
 
-    // Cleanup expired payments before checking availability
-    await cleanupExpiredPayments();
+    // Expired PENDING bookings must not hold a slot or appear as a game.
+    await releaseExpiredPendingBookings({ venue: venueId });
+
+
 
     // Use robust IST timezone range
     const { startUTC, endUTC } = getISTDayRange(date);

@@ -4,11 +4,9 @@ import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
-import Venue from '@/models/Venue';
 
 import { isValidObjectId } from '@/lib/vendorAuth';
 import { bookingRef } from '@/lib/bookingRef';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export async function GET(request, { params }) {
   try {
@@ -17,8 +15,6 @@ export async function GET(request, { params }) {
     if (!isValidObjectId(params.id)) return badRequest('Invalid id.');
 
     await dbConnect();
-    const ownedVenues = await Venue.find({ owner: session.user.id }).select('_id').lean();
-    await releaseExpiredPendingBookings({ venue: { $in: ownedVenues.map(v => v._id) } });
 
     const booking = await Booking.findById(params.id)
       .populate('venue', 'name area city owner')

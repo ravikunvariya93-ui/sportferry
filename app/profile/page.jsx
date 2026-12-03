@@ -10,11 +10,12 @@ import dbConnect from '@/lib/mongodb';
 import UserDoc from '@/models/User';
 import Venue from '@/models/Venue';
 import Booking from '@/models/Booking';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+
 import { formatToAMPM, formatBookingDate } from '@/lib/ist';
 import { formatINR } from '@/lib/format';
 import { getPlayerLevel, getAchievements } from '@/lib/playerLevel';
 import { summarizePlayerBookings } from '@/lib/profileData';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import ProfileClient from './ProfileClient';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,7 @@ export default async function ProfilePage() {
   }
 
   // Expired PENDING bookings are cancellations, not games played.
-  await releaseExpiredPendingBookings({ user: user._id });
+  await releaseExpiredPendingBookings({ user: session.user.id });
 
   const [rawBookings, venueCount] = await Promise.all([
     Booking.find({ user: session.user.id, status: { $ne: 'PAYMENT_PENDING' } })

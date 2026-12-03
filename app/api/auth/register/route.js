@@ -3,7 +3,8 @@ import { tooManyRequests, badRequest, conflict } from '@/lib/apiResponse';
 import bcrypt from 'bcryptjs';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
-import { isValidUsername, isValidPassword, NAME_MAX, PASSWORD_MIN } from '@/lib/validation';
+import { isValidUsername, isValidPassword, isValidPhone, NAME_MAX, PASSWORD_MIN } from '@/lib/validation';
+import { normalizePhone } from '@/lib/phone';
 import { sharedRateLimit as rateLimit, clientIp } from '@/lib/rateLimit';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -17,16 +18,20 @@ export async function POST(request) {
 
     const body = await request.json();
     const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
     const username = typeof body.username === 'string' ? body.username.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim() : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const role = body.role;
 
-    if (!name || !username || !email || !password) {
+    if (!name || !phone || !username || !email || !password) {
       return badRequest('Missing fields');
     }
     if (name.length > NAME_MAX) {
       return badRequest(`Name must be at most ${NAME_MAX} characters.`);
+    }
+    if (!isValidPhone(phone)) {
+      return badRequest('Enter a valid mobile number for the selected country.');
     }
     if (!isValidUsername(username)) {
       return NextResponse.json(
@@ -63,6 +68,7 @@ export async function POST(request) {
     // Create user
     const user = await User.create({
       name,
+      phone: normalizePhone(phone),
       username,
       email,
       password: hashedPassword,

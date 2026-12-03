@@ -37,6 +37,7 @@ PAYMENT_PENDING → PENDING   [POST /api/payments/verify: HMAC signature check,
                              then autoConfirmIfReady]
 PAYMENT_PENDING → (deleted) [15-min expiry, cleanupExpiredPayments on next create-order]
 PENDING → CONFIRMED         [autoConfirmIfReady: 8 players on the turf (CONFIRM_PLAYERS), any split]
+PENDING → CANCELLED           [releaseExpiredPendingBookings on relevant reads, 100% refund]
 CONFIRMED/PENDING → CANCELLED [PATCH /api/bookings/:id, refund via cancellationPolicy]
 ```
 - Multi-slot purchases share a `groupId` (UUID).

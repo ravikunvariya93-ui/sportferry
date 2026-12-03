@@ -20,6 +20,8 @@ const AuditLogSchema = new mongoose.Schema({
   meta: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true, collection: 'auditlogs' });
 
-AuditLogSchema.index({ createdAt: -1 });
+// Keep one year of audit history; older rows age out automatically so the
+// append-only log cannot grow without bound.
+AuditLogSchema.index({ createdAt: -1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 
 export default (mongoose.models && mongoose.models.AuditLog) || mongoose.model('AuditLog', AuditLogSchema);

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatINR, formatDayMonth } from '@/lib/format';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import Link from 'next/link';
 import { Wallet, RefreshCw, CheckCircle2, XCircle, Clock, X } from 'lucide-react';
 import styles from '../admin.module.css';
@@ -9,13 +10,6 @@ import TabBar from '@/components/ui/TabBar';
 import StateBlock from '@/components/ui/StateBlock';
 
 const STATUS_TABS = ['All', 'PENDING', 'PROCESSING', 'COMPLETED', 'REJECTED'];
-
-const STATUS_BADGE = {
-  PENDING: styles.badgePending,
-  PROCESSING: styles.badgePending,
-  COMPLETED: styles.badgeConfirmed,
-  REJECTED: styles.badgeCancelled,
-};
 
 const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -130,7 +124,7 @@ export default function WithdrawalsPage() {
                       <td style={{ fontSize: '13px', color: '#f87171' }}>{formatINR(w.commissionDeducted)}</td>
                       <td style={{ fontWeight: 700, fontSize: '13px', color: '#22c55e' }}>{formatINR(w.netAmount)}</td>
                       <td>
-                        <span className={`${styles.badge} ${STATUS_BADGE[w.status] || ''}`}>{w.status}</span>
+                        <span className={`${styles.badge} ${adminBadgeClass(w.status, styles)}`}>{w.status}</span>
                       </td>
                       <td style={{ fontSize: '12px', color: '#94a3b8' }}>
                         {formatDayMonth(w.requestedAt)}

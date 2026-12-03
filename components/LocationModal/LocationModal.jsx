@@ -24,7 +24,11 @@ const removeLS = (k) => {
 
 // Pages where a city prompt is premature or intrusive — the visitor is here to
 // sign in / create an account, and on mobile the modal covers the whole form.
-const SUPPRESS_ON = ['/register', '/login', '/forgot-password', '/reset-password'];
+// The admin and vendor portals are work areas, not browsing, so no city prompt.
+const SUPPRESS_PREFIXES = [
+  '/register', '/login', '/forgot-password', '/reset-password',
+  '/admin', '/vendor', '/list-your-ground',
+];
 
 export default function LocationModal() {
   const [visible, setVisible] = useState(false);
@@ -36,7 +40,7 @@ export default function LocationModal() {
   useEffect(() => {
     let timer = null;
     const check = () => {
-      if (SUPPRESS_ON.includes(window.location.pathname)) return;
+      if (SUPPRESS_PREFIXES.some(p => window.location.pathname === p || window.location.pathname.startsWith(`${p}/`))) return;
       // Show only when no saved city AND user hasn't dismissed before
       if (!readLS(CITY_KEY) && !readLS(SKIPPED_KEY)) {
         setStep('prompt');

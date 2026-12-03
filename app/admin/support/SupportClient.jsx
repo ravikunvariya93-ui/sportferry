@@ -3,12 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatDayMonth } from '@/lib/format';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import { LifeBuoy, Send } from 'lucide-react';
 import styles from '../admin.module.css';
 
 const TABS = ['ALL', 'OPEN', 'PENDING', 'RESOLVED', 'CLOSED'];
-const BADGE = { OPEN: styles.badgePending, PENDING: styles.badgePending, RESOLVED: styles.badgeConfirmed, CLOSED: styles.badgeUser };
-
 export default function SupportClient() {
   const [tickets, setTickets] = useState([]);
   const [tab, setTab] = useState('ALL');
@@ -57,7 +56,7 @@ export default function SupportClient() {
                       <td style={{ fontWeight: 600 }}>{t.subject}</td>
                       <td>{t.createdByName}<div style={{ fontSize: '11px', color: '#64748b' }}>{t.venueName}</div></td>
                       <td>{t.priority}</td>
-                      <td><span className={`${styles.badge} ${BADGE[t.status] || styles.badgeUser}`}>{t.status}</span></td>
+                      <td><span className={`${styles.badge} ${adminBadgeClass(t.status, styles)}`}>{t.status}</span></td>
                       <td style={{ fontSize: '12px' }}>{formatDayMonth(t.createdAt)}</td>
                     </tr>
                   ))}

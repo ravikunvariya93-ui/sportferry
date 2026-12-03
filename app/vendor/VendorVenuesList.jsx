@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { Plus, MapPin, Edit2, Trash2 } from 'lucide-react';
+import { formatINR } from '@/lib/format';
 import Link from 'next/link';
 import VenueModal from '@/components/VenueModal';
 import { useRouter } from 'next/navigation';
@@ -76,12 +77,17 @@ export default function VendorVenuesList({ venues }) {
                         {venue.onboardingStatus} — not accepting bookings
                       </span>
                     )}
+                    {venue.reviewNote && (
+                      <span style={{ fontSize: '11px', color: 'var(--muted)', width: '100%', marginTop: '2px' }}>
+                        Admin note: {venue.reviewNote}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginLeft: 'auto', flexWrap: 'wrap' }}>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Price / hr</div>
-                    <div style={{ fontSize: '18px', fontWeight: '700', color: 'var(--primary)' }}>₹{venue.pricePerHour}</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: 'var(--primary)' }}>{formatINR(venue.pricePerHour)}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button

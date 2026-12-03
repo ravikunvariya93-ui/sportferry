@@ -3,14 +3,12 @@
 import React, { useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
+import { statusStyle } from '@/lib/statusStyles';
 import { Calendar, MapPin, Clock, XCircle, AlertCircle, Info, ArrowDownCircle, ShieldCheck, Ticket } from 'lucide-react';
 import Link from 'next/link';
 
-const STATUS_STYLES = {
-  CONFIRMED: { bg: 'rgba(22,163,74,0.1)',  color: '#16a34a', label: 'Confirmed',  border: 'var(--primary)' },
-  PENDING:   { bg: 'rgba(251,191,36,0.1)', color: '#d97706', label: 'Pending',    border: '#d97706' },
-  CANCELLED: { bg: 'rgba(239,68,68,0.1)',  color: '#dc2626', label: 'Cancelled',  border: '#cbd5e1' },
-};
+const STATUS_BORDERS = { CONFIRMED: 'var(--primary)', PENDING: '#d97706', CANCELLED: '#cbd5e1' };
+const statusStyleFor = (status) => statusStyle(status, { border: STATUS_BORDERS[status] || '#64748b' });
 
 const REFUND_BADGE_STYLES = {
   FREE_CANCELLATION: { bg: 'rgba(22,163,74,0.12)', color: '#16a34a', icon: '✅' },
@@ -140,7 +138,7 @@ export default function BookingsClient({ initialBookings }) {
       </div>
 
       {bookings.map(booking => {
-        const statusStyle = STATUS_STYLES[booking.status] || STATUS_STYLES.PENDING;
+        const style = statusStyleFor(booking.status);
         const canCancel = booking.status !== 'CANCELLED' && !booking.isPast;
         const isConfirming = confirmingId === booking.id;
         const isLoading = loadingId === booking.id;
@@ -156,7 +154,7 @@ export default function BookingsClient({ initialBookings }) {
             className="glass-morphism responsive-card responsive-padding"
             style={{
               padding: '20px 24px',
-              borderLeft: `4px solid ${statusStyle.border}`,
+              borderLeft: `4px solid ${style.border}`,
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'flex-start',
@@ -181,8 +179,8 @@ export default function BookingsClient({ initialBookings }) {
                 </div>
               </div>
 
-              <span style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '100px', fontWeight: '600', background: statusStyle.bg, color: statusStyle.color }}>
-                {statusStyle.label}
+              <span style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '100px', fontWeight: '600', background: style.bg, color: style.color }}>
+                {style.label}
               </span>
 
               {/* Cancellation details for cancelled bookings */}

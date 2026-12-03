@@ -14,7 +14,7 @@
 - **Transactions around capacity + order creation** — atomic "check seats, create order, write PAYMENT_PENDING" prevents double-booking and orphan orders.
 - **Pure-function policy module** (`lib/cancellationPolicy.js`) — refund tiers are tested by reading, shared by API + UI, and the policy text ships from the same source as the logic (no drift).
 - **Denormalized commission snapshot** on each booking (`commissionPercent`/`commissionAmount` at creation) — historical payouts immune to future policy changes.
-- **Lazy cleanup** (`cleanupExpiredPayments` piggybacked on create-order/availability reads) — no cron infra needed at this scale.
+- **Lazy cleanup** (`cleanupExpiredPayments` on create-order/availability; `releaseExpiredPendingBookings` on PENDING read paths) — no cron infra needed at this scale; atomic claims keep refunds idempotent.
 - **Auto-confirm at 8 players per turf** (`autoConfirmIfReady`) — a turf confirms once it holds 8 players in total, whatever the split (8v0, 6v2, 4v4, 5v3) — makes "match found" emerge from booking writes rather than a separate matching job. The bar is `CONFIRM_PLAYERS` (`lib/capacity.js`); the UI copy reads the same constant.
 - **IST helpers centralized** (`getISTDayRange` etc.) — one correct implementation instead of N wrong ones; date bugs stop at the module boundary.
 

@@ -6,14 +6,16 @@ import { formatBookingDate } from '@/lib/ist';
 import { formatINR, formatDayMonth } from '@/lib/format';
 import Link from 'next/link';
 import { ArrowLeft, Building2, MapPin, Phone, Mail, CheckCircle2, Ban, XCircle } from 'lucide-react';
+import { adminBadgeClass } from '@/lib/statusStyles';
+import { PRICE_BANDS } from '@/lib/constants';
 import styles from '../../admin.module.css';
 
-const TABS = ['Overview', 'Turfs', 'Pricing & Slots', 'Documents', 'Payouts', 'Activity'];
+const bandSummary = bands => PRICE_BANDS
+  .filter(b => Number(bands?.[b.id]) > 0)
+  .map(b => `${b.label}: ${formatINR(bands[b.id])}`)
+  .join(', ') || '—';
 
-const STATUS_BADGE = {
-  ACTIVE: styles.badgeConfirmed, PENDING: styles.badgePending,
-  SUSPENDED: styles.badgeCancelled, REJECTED: styles.badgeCancelled,
-};
+const TABS = ['Overview', 'Turfs', 'Pricing & Slots', 'Documents', 'Payouts', 'Activity'];
 
 export default function VendorDetailClient({ venueId }) {
   const [data, setData] = useState(null);
@@ -30,12 +32,22 @@ export default function VendorDetailClient({ venueId }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const setStatus = async (onboardingStatus) => {
+  const setStatus = async (onboardingStatus, note) => {
     const res = await apiFetch('/api/admin/venues', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ venueId, onboardingStatus }),
+      body: JSON.stringify({ venueId, onboardingStatus, note }),
     });
     if (res.ok) load();
+  };
+
+  const approve = () => {
+    if (!window.confirm(`Approve "${data?.venue?.name}"? It becomes visible to players and can accept bookings.`)) return;
+    setStatus('ACTIVE');
+  };
+  const reject = () => {
+    const note = window.prompt('Why is this venue being rejected? The owner sees this note.', '');
+    if (note === null) return;
+    setStatus('REJECTED', note);
   };
 
   if (loading) return <div className={styles.loadingWrap}>Loading vendor…</div>;
@@ -61,12 +73,18 @@ export default function VendorDetailClient({ venueId }) {
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><MapPin size={12} /> {venue.area}, {venue.city}</span>
             </div>
           </div>
-          <span className={`${styles.badge} ${STATUS_BADGE[venue.onboardingStatus] || styles.badgeUser}`}>{venue.onboardingStatus}</span>
+          <span className={`${styles.badge} ${adminBadgeClass(venue.onboardingStatus, styles)}`}>{venue.onboardingStatus}</span>
           {venue.onboardingStatus === 'PENDING' && (
             <>
-              <button className={styles.pageBtn} style={{ background: '#16a34a', color: 'white', border: 'none' }} onClick={() => setStatus('ACTIVE')}>Approve</button>
-              <button className={styles.btnDelete} style={{ padding: '8px 14px' }} onClick={() => setStatus('REJECTED')}>Reject</button>
+              <button className={styles.pageBtn} style={{ background: '#16a34a', color: 'white', border: 'none' }} onClick={approve}>Approve</button>
+              <button className={styles.btnDelete} style={{ padding: '8px 14px' }} onClick={reject}>Reject</button>
             </>
+          )}
+          {venue.onboardingStatus === 'SUSPENDED' && (
+            <button className={styles.pageBtn} style={{ background: '#16a34a', color: 'white', border: 'none' }} onClick={approve}>Reactivate</button>
+          )}
+          {venue.onboardingStatus === 'REJECTED' && (
+            <button className={styles.pageBtn} style={{ background: '#16a34a', color: 'white', border: 'none' }} onClick={approve}>Approve anyway</button>
           )}
           {venue.onboardingStatus === 'ACTIVE' && (
             <button className={styles.btnDelete} style={{ padding: '8px 14px' }} onClick={() => setStatus('SUSPENDED')}>Suspend</button>
@@ -96,6 +114,18 @@ export default function VendorDetailClient({ venueId }) {
               </tbody>
             </table>
           </div>
+          {(venue.reviewNote || venue.reviewedAt) && (
+            <div className={styles.sectionCard} style={{ gridColumn: '1 / -1' }}>
+              <h2 className={styles.sectionTitle}>Review decision</h2>
+              <div style={{ fontSize: '13px', color: 'var(--admin-text-main)' }}>
+                <strong>{venue.onboardingStatus}</strong>
+                {venue.reviewedAt ? ` · ${formatDayMonth(venue.reviewedAt)}` : ''}
+              </div>
+              {venue.reviewNote && (
+                <p style={{ fontSize: '13px', color: '#64748b', marginTop: '6px' }}>“{venue.reviewNote}”</p>
+              )}
+            </div>
+          )}
           <div className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>Performance (Last 30 Days)</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
@@ -138,17 +168,16 @@ export default function VendorDetailClient({ venueId }) {
         <div className={styles.sectionCard}>
           <h2 className={styles.sectionTitle}>Pricing</h2>
           <table className={styles.table}>
-            <thead><tr><th>Weekday (₹/hr)</th><th>Weekend (₹/hr)</th><th>Peak (₹/hr)</th><th>Discount</th></tr></thead>
+            <thead><tr><th>Weekday bands</th><th>Weekend bands</th><th>Discount</th></tr></thead>
             <tbody>
               <tr>
-                <td>{venue.pricing?.weekday ?? venue.pricePerHour ?? '—'}</td>
-                <td>{venue.pricing?.weekend ?? '—'}</td>
-                <td>{venue.pricing?.peak ?? '—'}</td>
+                <td style={{ fontSize: '12px' }}>{bandSummary(venue.pricing?.weekdayBands)}</td>
+                <td style={{ fontSize: '12px' }}>{bandSummary(venue.pricing?.weekendBands)}</td>
                 <td>{venue.discountPercent ?? 0}%</td>
               </tr>
             </tbody>
           </table>
-          <p style={{ fontSize: '12px', color: '#64748b', marginTop: '10px' }}>Base price per hour: {formatINR(venue.pricePerHour)}. Peak applies 5–11 PM.</p>
+          <p style={{ fontSize: '12px', color: '#64748b', marginTop: '10px' }}>Base price per hour: {formatINR(venue.pricePerHour)}. Band rates apply to each 1-hour slot starting in that four-hour window.</p>
         </div>
       )}
 

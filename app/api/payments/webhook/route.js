@@ -5,8 +5,9 @@ import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { autoConfirmIfReady } from '@/lib/booking-utils';
-import { refundPayment, fetchPayment } from '@/lib/razorpay';
+import { fetchPayment, fetchPaymentRefunds, refundPayment } from '@/lib/razorpay';
 import { claimBooking } from '@/lib/bookingClaims';
+import { refundUpdateForEvent } from '@/lib/refundReconcile';
 
 /**
  * Razorpay webhook — the source of truth for "the money arrived".
@@ -22,8 +23,28 @@ async function refundCapturedPayment(paymentId, amount) {
   const current = await fetchPayment(paymentId);
   const alreadyRefunded = current.ok && current.payment?.refund_status && current.payment.refund_status !== 'none';
   if (alreadyRefunded) return { ok: true, action: 'already-refunded' };
-  const result = await refundPayment(paymentId, amount);
+
+  const existing = await fetchPaymentRefunds(paymentId);
+  if (existing.ok && existing.refunds.some(r => r.status !== 'failed')) {
+    return { ok: true, action: 'already-refunded' };
+  }
+
+  const result = await refundPayment(paymentId, amount, { receipt: `sportferry-webhook-${paymentId}` });
   return { ok: result.ok, action: result.ok ? 'refunded' : 'refund-failed', error: result.error };
+}
+
+async function reconcileRefundEvent(event) {
+  const update = refundUpdateForEvent(event);
+  if (!update) return { ok: true, ignored: 'no refund identity' };
+
+  const result = await Booking.findOneAndUpdate(
+    update.condition,
+    { $set: update.set },
+    { new: true }
+  );
+  return result
+    ? { ok: true, action: 'reconciled', status: update.status }
+    : { ok: true, ignored: 'no booking for refund' };
 }
 
 export async function POST(request) {
@@ -43,6 +64,11 @@ export async function POST(request) {
     event = JSON.parse(rawBody);
   } catch {
     return badRequest('Invalid payload.');
+  }
+
+  if (['refund.created', 'refund.processed', 'refund.failed'].includes(event.event)) {
+    await dbConnect();
+    return NextResponse.json(await reconcileRefundEvent(event));
   }
 
   if (event.event !== 'payment.captured') {

@@ -1,4 +1,9 @@
 import mongoose from 'mongoose';
+import { PRICE_BANDS } from '@/lib/constants';
+
+const bandFields = () => Object.fromEntries(
+  PRICE_BANDS.map(b => [b.id, { type: Number, default: null, min: 0 }])
+);
 
 const VenueSchema = new mongoose.Schema({
   name: {
@@ -37,12 +42,11 @@ const VenueSchema = new mongoose.Schema({
     // before that rule can still be saved; it must not hard-fail existing data.
     min: [0, 'Price per hour cannot be negative.'],
   },
-  // Per-day-type hourly rate. `peak` applies during PEAK_HOURS (evening) and wins
-  // over the day type. `weekday` mirrors pricePerHour.
+  // Grouped four-hour rates per day type; each covers all 1-hour slots starting
+  // in its window. `pricePerHour` mirrors the weekday 06–10 AM rate.
   pricing: {
-    weekday: { type: Number, default: null, min: 0 },
-    weekend: { type: Number, default: null, min: 0 },
-    peak: { type: Number, default: null, min: 0 },
+    weekdayBands: bandFields(),
+    weekendBands: bandFields(),
   },
   discountPercent: {
     type: Number,
@@ -82,6 +86,10 @@ const VenueSchema = new mongoose.Schema({
     enum: ['DRAFT', 'PENDING', 'DOCUMENTS', 'REVIEW', 'ACTIVE', 'SUSPENDED', 'REJECTED'],
     default: 'ACTIVE',
   },
+  // Why the venue was approved/rejected/suspended — shown to the vendor so a
+  // rejection is actionable instead of a silent status flip.
+  reviewNote: { type: String, default: '', maxlength: 300 },
+  reviewedAt: { type: Date, default: null },
 }, {
   timestamps: true,
 });

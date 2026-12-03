@@ -6,6 +6,7 @@ import { MapPin, Clock, Users, Star, Zap, AlertCircle } from 'lucide-react';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 import { discountPercentOf, discountedPrice } from '@/lib/pricing';
 import { formatBookingDate } from '@/lib/ist';
+import { formatINR } from '@/lib/format';
 
 export default function PlayNowClient({ games, date }) {
   const [selectedCity, setSelectedCity] = useState('All Cities');
@@ -178,11 +179,11 @@ export default function PlayNowClient({ games, date }) {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary)' }}>
-                      ₹{discountedPrice(game.pricePerHour, game.discountPercent)}
-                      <span style={{ fontSize: '11px', fontWeight: '400', color: 'var(--muted)' }}>/6 players/hr</span>
+                      {formatINR(discountedPrice(game.pricePerHour, game.discountPercent))}
+                      <span style={{ fontSize: '11px', fontWeight: '400', color: 'var(--muted)' }}>/hour</span>
                       {discountPercentOf(game) > 0 && (
                         <span style={{ fontSize: '12px', fontWeight: '400', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '6px' }}>
-                          ₹{game.pricePerHour}
+                          {formatINR(game.pricePerHour)}
                         </span>
                       )}
                     </div>

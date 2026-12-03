@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiFetch } from '@/lib/clientApi';
+import { apiFetch, apiErrorMessage } from '@/lib/clientApi';
 import { formatBookingDate } from '@/lib/ist';
-import { formatINR } from '@/lib/format';
+import { formatINR, initialsOf } from '@/lib/format';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Users, Trash2, RefreshCw, Ban, CheckCircle2, Download } from 'lucide-react';
@@ -27,6 +27,7 @@ export default function UsersClient({ currentAdminId }) {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -76,11 +77,16 @@ export default function UsersClient({ currentAdminId }) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
+    setDeleting(true); setDeleteError('');
     try {
       const res = await apiFetch(`/api/admin/users?userId=${deleteTarget.id}`, { method: 'DELETE' });
-      if (res.ok) { setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id)); setDeleteTarget(null); }
-    } catch (e) { console.error(e); }
+      if (res.ok) {
+        setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
+        setDeleteTarget(null);
+      } else {
+        setDeleteError(apiErrorMessage(await res.json(), 'Could not delete this user.'));
+      }
+    } catch { setDeleteError('Network error. Please try again.'); }
     finally { setDeleting(false); }
   };
 
@@ -146,7 +152,7 @@ export default function UsersClient({ currentAdminId }) {
                       <td>{(page - 1) * 20 + i + 1}</td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div className={styles.userAvatar}>{u.name?.charAt(0)?.toUpperCase() || '?'}</div>
+                          <div className={styles.userAvatar}>{initialsOf(u.name, '?')}</div>
                           <div>
                             <Link href={`/admin/users/${u.id}`} style={{ fontWeight: 600, color: 'var(--admin-text-main)', fontSize: '13px', textDecoration: 'none' }}>{u.name}</Link>
                             <div style={{ fontSize: '11px', color: '#64748b' }}>{u.email}</div>
@@ -180,7 +186,7 @@ export default function UsersClient({ currentAdminId }) {
                                   : <button className={`${styles.iconBtn} ${styles.btnDanger}`} disabled={busyId === u.id} onClick={() => patchUser(u.id, { blocked: true })} title="Block"><Ban size={14} /></button>)
                           )}
                           {u.id !== currentAdminId && (
-                            <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => setDeleteTarget(u)} title="Delete user"><Trash2 size={14} /></button>
+                            <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => { setDeleteError(''); setDeleteTarget(u); }} title="Delete user"><Trash2 size={14} /></button>
                           )}
                         </div>
                       </td>
@@ -231,6 +237,11 @@ export default function UsersClient({ currentAdminId }) {
           <div className={styles.modalCard}>
             <h2 className={styles.modalTitle}>Delete User?</h2>
             <p className={styles.modalDesc}>Are you sure you want to delete <strong style={{ color: 'var(--admin-text-main)' }}>{deleteTarget.name}</strong>? This action cannot be undone.</p>
+            {deleteError && (
+              <p style={{ color: '#dc2626', fontSize: '13px', background: 'rgba(220,38,38,0.08)', padding: '10px 12px', borderRadius: '10px', margin: '0 0 4px' }}>
+                {deleteError}
+              </p>
+            )}
             <div className={styles.modalActions}>
               <button className={styles.btnCancel} onClick={() => setDeleteTarget(null)}>Cancel</button>
               <button className={styles.btnDelete} onClick={handleDelete} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete'}</button>

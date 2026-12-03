@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
-import { formatINR } from '@/lib/format';
+import { formatINR, initialsOf } from '@/lib/format';
+import { statusStyle } from '@/lib/statusStyles';
 import { formatBookingDate, formatDateTimeIST, formatSlotLabel } from '@/lib/ist';
 import Link from 'next/link';
 import { ArrowLeft, Trophy, MapPin, Clock, Users, IndianRupee, CheckCircle2 } from 'lucide-react';
 
-const BADGE = { CONFIRMED: '#16a34a', PENDING: '#d97706', CANCELLED: '#dc2626', PAYMENT_PENDING: '#3b82f6' };
 
 export default function BookingDetailClient({ bookingId }) {
   const [data, setData] = useState(null);
@@ -59,7 +59,7 @@ export default function BookingDetailClient({ bookingId }) {
               <div style={{ fontWeight: 700 }}>{b.sport} ({b.classification})</div>
               <div style={{ fontSize: '13px', color: 'var(--muted)' }}>{b.venue} · {b.place}</div>
             </div>
-            <span style={{ marginLeft: 'auto', padding: '3px 10px', borderRadius: '100px', fontSize: '11px', fontWeight: 700, background: `${BADGE[b.status] || '#64748b'}1f`, color: BADGE[b.status] || '#64748b' }}>{b.status}</span>
+            <span style={{ marginLeft: 'auto', padding: '3px 10px', borderRadius: '100px', fontSize: '11px', fontWeight: 700, background: `${statusStyle(b.status).color}1f`, color: statusStyle(b.status).color }}>{b.status}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px,1fr))', gap: '12px' }}>
@@ -82,7 +82,7 @@ export default function BookingDetailClient({ bookingId }) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {data.roster.map((p, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '100px', background: 'var(--secondary)', border: '1px solid var(--glass-border)', fontSize: '13px' }}>
-                  <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>{p.name.charAt(0).toUpperCase()}</span>
+                  <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>{initialsOf(p.name)}</span>
                   {p.name} · {p.playersCount}
                   {p.checkedIn && <CheckCircle2 size={13} color="#16a34a" />}
                 </div>

@@ -5,6 +5,7 @@ import User from '@/models/User';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { isValidPhone, NAME_MAX } from '@/lib/validation';
+import { normalizePhone } from '@/lib/phone';
 
 export async function PATCH(request) {
   const session = await auth();
@@ -21,7 +22,7 @@ export async function PATCH(request) {
     // Build update object — only include fields that are provided
     const update = {};
     if (name !== undefined) update.name = String(name).trim().slice(0, NAME_MAX);
-    if (phone !== undefined) update.phone = String(phone).trim();
+    if (phone !== undefined) update.phone = normalizePhone(String(phone).trim());
     if (city !== undefined) update.city = String(city).trim().slice(0, 80);
 
     if (Object.keys(update).length === 0) {
@@ -33,7 +34,7 @@ export async function PATCH(request) {
     }
     // The same field is validated during vendor onboarding — keep one rule.
     if (update.phone !== undefined && !isValidPhone(update.phone)) {
-      return badRequest('Enter a valid 10-digit mobile number.');
+      return badRequest('Enter a valid mobile number for the selected country.');
     }
 
     const updatedUser = await User.findByIdAndUpdate(

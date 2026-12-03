@@ -10,7 +10,6 @@ import { COMMISSION_PERCENT } from '@/lib/constants';
 import { loadTurfs } from '@/lib/turfs';
 import { bookingRef } from '@/lib/bookingRef';
 import { commissionOf } from '@/lib/payouts';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
 
@@ -27,7 +26,6 @@ export async function GET(request, { params }) {
     const venue = await Venue.findById(params.id).populate('owner', 'name email phone city bankDetails createdAt').lean();
     if (!venue) return notFound('Vendor not found.');
 
-    await releaseExpiredPendingBookings({ venue: venue._id });
 
     const since = new Date();
     since.setDate(since.getDate() - 30);
@@ -63,6 +61,8 @@ export async function GET(request, { params }) {
         pricing: venue.pricing || {},
         discountPercent: venue.discountPercent || 0,
         onboardingStatus: venue.onboardingStatus || 'ACTIVE',
+        reviewNote: venue.reviewNote || '',
+        reviewedAt: venue.reviewedAt || null,
         documents: venue.documents || {},
         joinedOn: venue.createdAt,
       },

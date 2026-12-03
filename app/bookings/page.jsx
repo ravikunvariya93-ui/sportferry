@@ -11,6 +11,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { hoursUntilSlot } from '@/lib/cancellationPolicy';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+
 import { formatToAMPM, formatBookingDate } from '@/lib/ist';
 import { formatINR } from '@/lib/format';
 import BookingsClient from './BookingsClient';
@@ -25,8 +26,8 @@ export default async function BookingsPage() {
 
   await dbConnect();
 
-  // A slot that has passed without filling never got its match — cancel it
-  // and return the money (Razorpay, not just the DB).
+  // A slot that has passed without filling is cancelled and refunded here,
+  // so the list reads the real database status rather than a display override.
   await releaseExpiredPendingBookings({ user: session.user.id });
 
   const rawBookings = await Booking.find({ 
@@ -39,8 +40,6 @@ export default async function BookingsPage() {
 
   const userBookings = rawBookings.map(b => {
     const isPast = hoursUntilSlot(b) <= 0;
-    // If a PENDING booking is in the past, it's effectively cancelled/expired
-    const displayStatus = (b.status === 'PENDING' && isPast) ? 'CANCELLED' : b.status;
 
     return {
       id: b._id.toString(),
@@ -48,13 +47,11 @@ export default async function BookingsPage() {
       area: b.venue ? `${b.venue.area}, ${b.venue.city}` : 'Unknown Location',
       date: formatBookingDate(b.date),
       time: `${formatToAMPM(b.startTime)} – ${formatToAMPM(b.endTime)}`,
-      status: displayStatus,
+      status: b.status,
       amount: formatINR(b.totalAmount),
-      // Cancellation metadata
-      cancelledBy: b.cancelledBy || ((b.status === 'PENDING' && isPast) ? 'ADMIN' : null),
-      // Match the wording the expiry job actually stores, so the player, vendor
-      // and admin screens describe the same cancellation identically.
-      cancellationReason: b.cancellationReason || ((b.status === 'PENDING' && isPast) ? 'Slot passed without enough players (auto-refunded)' : null),
+      // Cancellation metadata is written by the cleanup helper, not derived here.
+      cancelledBy: b.cancelledBy || null,
+      cancellationReason: b.cancellationReason || null,
       refundPercent: b.refundPercent ?? 0,
       refundAmount: b.refundAmount ?? 0,
       refundStatus: b.refundStatus ?? 'NONE',

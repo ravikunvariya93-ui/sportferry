@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import dbConnect from '@/lib/mongodb';
 import Venue from '@/models/Venue';
 import Booking from '@/models/Booking';
@@ -12,19 +13,28 @@ import { slotCapacityFor, openSeatsFor } from '@/lib/capacity';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import { attachActiveOffers } from '@/lib/venueOffers';
 
-export const dynamic = 'force-dynamic';
+// Public listing data is identical for every visitor — cache it for a minute
+// instead of querying Mongo on every pageview. Writes invalidate via revalidateTag.
+const loadPublicVenues = unstable_cache(
+  async () => {
+    await dbConnect();
+    const rawAll = await Venue.find(PUBLIC_VENUE_FILTER).lean();
+    return attachActiveOffers(rawAll.map(v => ({
+      ...v,
+      _id: v._id.toString(),
+      owner: v.owner.toString(),
+      id: v._id.toString(),
+    })));
+  },
+  ['public-venues'],
+  { revalidate: 60, tags: ['public-venues'] }
+);
 
 export default async function Home() {
+  const allVenues = (await loadPublicVenues()).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+  // Games are live data, so only that query runs per request.
   await dbConnect();
-
-  const rawAll = await Venue.find(PUBLIC_VENUE_FILTER).lean();
-  const allVenues = (await attachActiveOffers(rawAll.map(v => ({
-    ...v,
-    _id: v._id.toString(),
-    owner: v.owner.toString(),
-    id: v._id.toString(),
-  })))).sort((a, b) => (b.rating || 0) - (a.rating || 0));
-
   const todayDateString = istTodayISO();
   const { startUTC: todayStart, endUTC: todayEnd } = getISTDayRange(todayDateString);
 

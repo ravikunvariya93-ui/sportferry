@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatBookingDate } from '@/lib/ist';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Building2, MapPin, Trash2, Eye, RefreshCw, CheckCircle2, Ban, XCircle, Download } from 'lucide-react';
 import styles from '../admin.module.css';
 
@@ -15,20 +17,14 @@ const TABS = [
   { key: 'REJECTED', label: 'Rejected' },
 ];
 
-const STATUS_BADGE = {
-  ACTIVE: styles.badgeConfirmed,
-  PENDING: styles.badgePending,
-  SUSPENDED: styles.badgeCancelled,
-  REJECTED: styles.badgeCancelled,
-  DRAFT: styles.badgeUser,
-};
-
 export default function VendorsClient() {
+  const searchParams = useSearchParams();
+  const statusParam = searchParams.get('status');
   const [venues, setVenues] = useState([]);
   const [counts, setCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState('ALL');
+  const [tab, setTab] = useState(TABS.some(t => t.key === statusParam) ? statusParam : 'ALL');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -63,13 +59,38 @@ export default function VendorsClient() {
     return () => { clearTimeout(t); controller.abort(); };
   }, [fetchVenues, search]);
 
-  const setStatus = async (id, onboardingStatus) => {
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const setStatus = async (id, onboardingStatus, note) => {
     const res = await apiFetch('/api/admin/venues', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ venueId: id, onboardingStatus }),
+      body: JSON.stringify({ venueId: id, onboardingStatus, note }),
     });
     if (res.ok) fetchVenues();
+  };
+
+  // Approval needs a decision + optional reason, not a silent icon click.
+  const approve = (v) => {
+    if (!window.confirm(`Approve "${v.name}"? It becomes visible to players and can accept bookings.`)) return;
+    setStatus(v.id, 'ACTIVE');
+  };
+  const reject = (v) => {
+    const note = window.prompt(`Reject "${v.name}"? Tell the owner why (shown on their dashboard):`, '');
+    if (note === null) return; // cancelled
+    setStatus(v.id, 'REJECTED', note);
+  };
+
+  const pendingOnPage = venues.filter(v => v.onboardingStatus === 'PENDING');
+  const approveAllPending = async () => {
+    if (!pendingOnPage.length) return;
+    if (!window.confirm(`Approve all ${pendingOnPage.length} pending venue(s) on this page? They go live immediately.`)) return;
+    setBulkBusy(true);
+    try {
+      for (const v of pendingOnPage) await setStatus(v.id, 'ACTIVE');
+    } finally {
+      setBulkBusy(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -116,6 +137,16 @@ export default function VendorsClient() {
         <input className={styles.searchInput} placeholder="Search by vendor / owner / mobile / email..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         <button className={styles.pageBtn} onClick={() => fetchVenues()} title="Refresh" style={{ padding: '10px 12px' }}><RefreshCw size={15} /></button>
         <button className={styles.pageBtn} onClick={exportCsv} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 14px' }}><Download size={15} /> Export</button>
+        {pendingOnPage.length > 0 && (
+          <button
+            className={styles.pageBtn}
+            onClick={approveAllPending}
+            disabled={bulkBusy}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 14px', background: '#16a34a', color: 'white', border: 'none' }}
+          >
+            <CheckCircle2 size={15} /> Approve all pending ({pendingOnPage.length})
+          </button>
+        )}
       </div>
 
       <div className={styles.sectionCard}>
@@ -143,22 +174,25 @@ export default function VendorsClient() {
                       <td style={{ fontSize: '12.5px' }}>{v.area}, {v.city}</td>
                       <td>{v.numberOfTurfs || 1}</td>
                       <td style={{ fontSize: '12px' }}>{(v.sportTypes || []).join(', ')}</td>
-                      <td><span className={`${styles.badge} ${STATUS_BADGE[v.onboardingStatus] || styles.badgeUser}`}>{v.onboardingStatus}</span></td>
+                      <td><span className={`${styles.badge} ${adminBadgeClass(v.onboardingStatus, styles)}`}>{v.onboardingStatus}</span></td>
                       <td style={{ fontSize: '12px', color: '#64748b' }}>{formatBookingDate(v.joinedOn || v.createdAt)}</td>
                       <td>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <Link href={`/admin/vendors/${v.id}`} className={styles.iconBtn} style={{ background: 'rgba(59,130,246,0.1)', color: '#60a5fa', textDecoration: 'none' }} title="View"><Eye size={14} /></Link>
                           {v.onboardingStatus === 'PENDING' && (
                             <>
-                              <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => setStatus(v.id, 'ACTIVE')} title="Approve"><CheckCircle2 size={14} /></button>
-                              <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => setStatus(v.id, 'REJECTED')} title="Reject"><XCircle size={14} /></button>
+                              <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => approve(v)} title="Approve"><CheckCircle2 size={14} /></button>
+                              <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => reject(v)} title="Reject with reason"><XCircle size={14} /></button>
                             </>
                           )}
                           {v.onboardingStatus === 'ACTIVE' && (
                             <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => setStatus(v.id, 'SUSPENDED')} title="Suspend"><Ban size={14} /></button>
                           )}
                           {v.onboardingStatus === 'SUSPENDED' && (
-                            <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => setStatus(v.id, 'ACTIVE')} title="Reactivate"><CheckCircle2 size={14} /></button>
+                            <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => approve(v)} title="Reactivate"><CheckCircle2 size={14} /></button>
+                          )}
+                          {v.onboardingStatus === 'REJECTED' && (
+                            <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => approve(v)} title="Approve anyway"><CheckCircle2 size={14} /></button>
                           )}
                           <button className={`${styles.iconBtn} ${styles.btnDanger}`} onClick={() => setDeleteTarget(v)} title="Delete"><Trash2 size={14} /></button>
                         </div>
@@ -208,7 +242,10 @@ export default function VendorsClient() {
         <div className={styles.modalOverlay}>
           <div className={styles.modalCard}>
             <h2 className={styles.modalTitle}>Delete Venue?</h2>
-            <p className={styles.modalDesc}>Delete <strong style={{ color: 'var(--admin-text-main)' }}>{deleteTarget.name}</strong>? All associated bookings will be cancelled.</p>
+            <p className={styles.modalDesc}>
+              Delete <strong style={{ color: 'var(--admin-text-main)' }}>{deleteTarget.name}</strong>? A venue with live
+              bookings cannot be deleted — cancel and refund them first. Past bookings are kept as history.
+            </p>
             <div className={styles.modalActions}>
               <button className={styles.btnCancel} onClick={() => setDeleteTarget(null)}>Cancel</button>
               <button className={styles.btnDelete} onClick={handleDelete} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete Venue'}</button>

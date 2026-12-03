@@ -18,7 +18,7 @@ import styles from './admin.module.css';
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
   { href: '/admin/vendors', label: 'Vendors', Icon: Building2 },
-  { href: '/admin/users', label: 'Users', Icon: Users },
+  { href: '/admin/users?role=PLAYER', label: 'Players', Icon: Users },
   { href: '/admin/bookings', label: 'Bookings', Icon: CalendarCheck },
   { href: '/admin/games', label: 'Games & Matching', Icon: Gamepad2 },
   { href: '/admin/calendar', label: 'Calendar (All Venues)', Icon: CalendarDays },

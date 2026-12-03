@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
 import { parseListParams } from '@/lib/apiParams';
@@ -10,6 +11,8 @@ import BlockedSlot from '@/models/BlockedSlot';
 import User from '@/models/User';
 import { escapeRegex } from '@/lib/validation';
 import { recordAudit } from '@/lib/auditLog';
+import { REVIEW_STATUSES, venueReviewAction } from '@/lib/venueReview';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export async function GET(request) {
   try {
@@ -23,6 +26,8 @@ export async function GET(request) {
     const withCounts = searchParams.get('counts') === '1';
 
     await dbConnect();
+
+    await releaseExpiredPendingBookings();
 
     // Base filters shared by the list and the status counts.
     const baseQuery = {};
@@ -90,6 +95,8 @@ export async function GET(request) {
         ownerEmail: v.owner?.email || '',
         ownerPhone: v.owner?.phone || '',
         onboardingStatus: v.onboardingStatus || 'ACTIVE',
+        reviewNote: v.reviewNote || '',
+        reviewedAt: v.reviewedAt || null,
         bookingCount: countMap[v._id.toString()] || 0,
         joinedOn: v.createdAt,
         createdAt: v.createdAt,
@@ -109,17 +116,54 @@ export async function PATCH(request) {
     const session = await requireAdmin();
     if (!session) return forbidden();
 
-    const { venueId, onboardingStatus } = await request.json();
-    const ALLOWED = ['PENDING', 'ACTIVE', 'SUSPENDED', 'REJECTED'];
-    if (!venueId || !ALLOWED.includes(onboardingStatus)) {
+    const { venueId, onboardingStatus, note } = await request.json();
+    if (!venueId || !REVIEW_STATUSES.includes(onboardingStatus)) {
       return badRequest('venueId and a valid onboardingStatus are required.');
     }
 
     await dbConnect();
-    const venue = await Venue.findByIdAndUpdate(venueId, { $set: { onboardingStatus } }, { new: true });
-    if (!venue) return notFound('Venue not found');
+    const reviewNote = String(note || '').trim().slice(0, 300);
+    const preset = await Venue.findById(venueId).select('onboardingStatus').lean();
+    if (!preset) return notFound('Venue not found');
 
-    return NextResponse.json({ venueId: venue._id.toString(), onboardingStatus: venue.onboardingStatus });
+    // Approve/reject decisions record when and why; suspension just flips the
+    // status so the previous review history survives.
+    const fields = { onboardingStatus };
+    if (['ACTIVE', 'REJECTED'].includes(onboardingStatus)) {
+      fields.reviewNote = reviewNote;
+      fields.reviewedAt = new Date();
+    }
+
+    // Update the document itself (not a raw update) so the schema applies and
+    // the new review fields are actually written.
+    const venue = await Venue.findById(venueId);
+    if (!venue) return notFound('Venue not found');
+    Object.assign(venue, fields);
+    await venue.save();
+
+    const action = venueReviewAction(preset.onboardingStatus, onboardingStatus);
+
+    revalidateTag('public-venues');
+
+    await recordAudit(session, {
+      action,
+      entity: 'Venue',
+      entityId: venue._id.toString(),
+      meta: {
+        from: preset.onboardingStatus,
+        to: venue.onboardingStatus,
+        name: venue.name,
+        owner: venue.owner ? String(venue.owner) : null,
+        note: reviewNote,
+      },
+    });
+
+    return NextResponse.json({
+      venueId: venue._id.toString(),
+      onboardingStatus: venue.get('onboardingStatus'),
+      reviewNote: venue.get('reviewNote') || '',
+      reviewedAt: venue.get('reviewedAt') || null,
+    });
   } catch (error) {
     return apiError(error, 'PATCH /api/admin/venues');
   }

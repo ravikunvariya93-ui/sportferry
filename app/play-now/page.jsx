@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { getISTDayRange, istTodayISO, formatToAMPM, nextBookableSlots } from '@/lib/ist';
 import { slotCapacityFor, openSeatsFor } from '@/lib/capacity';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import PlayNowClient from './PlayNowClient';
 
@@ -22,6 +23,8 @@ export default async function PlayNowPage() {
   }
 
   await dbConnect();
+
+  await releaseExpiredPendingBookings();
 
   const dateStr = istTodayISO();
   const nextSlots = nextBookableSlots(2);

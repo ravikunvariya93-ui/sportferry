@@ -6,7 +6,7 @@ import Venue from '@/models/Venue';
 import { auth, hasRole } from '@/lib/auth';
 import { calculateRefund, getPlayerCancellationTier, hoursUntilSlot } from '@/lib/cancellationPolicy';
 import { executeRefund } from '@/lib/refunds';
-import { autoConfirmIfReady } from '@/lib/booking-utils';
+import { refundFieldsAfterAttempt } from '@/lib/refundQueue';
 import { claimCancelled } from '@/lib/bookingClaims';
 
 export async function PATCH(request, { params }) {
@@ -24,6 +24,9 @@ export async function PATCH(request, { params }) {
     if (!status) {
       return badRequest('Status is required.');
     }
+    if (status !== 'CANCELLED') {
+      return badRequest('Manual confirmation is disabled; this route only cancels bookings.');
+    }
 
     const booking = await Booking.findById(params.id).populate('venue');
     if (!booking) {
@@ -34,98 +37,70 @@ export async function PATCH(request, { params }) {
     const isVenueOwner = booking.venue?.owner?.toString() === session.user.id;
     const isAdmin = await hasRole(session, 'ADMIN');
 
-    // 1. Handle Approval
-    if (status === 'CONFIRMED') {
-      if (!isVenueOwner && !isAdmin) {
-        return forbidden('Not authorized to approve this booking.');
-      }
-      
-      if (booking.status === 'CANCELLED') {
-        return badRequest('Cannot approve a cancelled booking.');
-      }
-      if (booking.status === 'PAYMENT_PENDING') {
-        return badRequest('Payment is still being processed — this hold can only be confirmed by payment.');
-      }
+    // Cancellation only — confirmation happens automatically at the turf threshold.
+    if (!isCustomer && !isVenueOwner && !isAdmin) {
+      return forbidden('Not authorized to cancel this booking.');
+    }
 
-      booking.status = 'CONFIRMED';
-    } 
-    // 2. Handle Cancellation (with policy enforcement)
-    else if (status === 'CANCELLED') {
-      if (!isCustomer && !isVenueOwner && !isAdmin) {
-        return forbidden('Not authorized to cancel this booking.');
+    if (booking.status === 'CANCELLED') {
+      return badRequest('Booking is already cancelled.');
+    }
+
+    // A checkout may still be in flight. Cancelling here would leave a
+    // captured payment with no live hold to refund (the webhook cannot know
+    // who to pay back). Unpaid holds disappear after 15 minutes on their own.
+    if (booking.status === 'PAYMENT_PENDING') {
+      return badRequest('Payment is still being processed. If you do not pay, the slot is released automatically.');
+    }
+
+    // Determine who is cancelling
+    let cancelledBy = 'PLAYER';
+    if (isVenueOwner && !isCustomer) {
+      cancelledBy = 'VENDOR';
+    } else if (isAdmin && !isCustomer && !isVenueOwner) {
+      cancelledBy = 'ADMIN';
+    }
+
+    // ── VENDOR CANNOT CANCEL BOOKINGS ─────────────────────────────────
+    if (cancelledBy === 'VENDOR') {
+      return forbidden('Vendors cannot cancel bookings. Please contact admin if needed.');
+    }
+
+    // Player-initiated: check if slot already started
+    if (cancelledBy === 'PLAYER') {
+      const hrs = hoursUntilSlot(booking);
+      if (hrs <= 0) {
+        return badRequest('Cannot cancel — the slot has already started or passed.');
       }
+    }
 
-      if (booking.status === 'CANCELLED') {
-        return badRequest('Booking is already cancelled.');
-      }
+    // Claim the booking atomically before asking Razorpay for a refund, so
+    // two concurrent cancellations can never pay out twice.
+    const claimed = await claimCancelled(booking._id);
+    if (!claimed) {
+      return conflict('Booking is already cancelled.');
+    }
 
-      // A checkout may still be in flight. Cancelling here would leave a
-      // captured payment with no live hold to refund (the webhook cannot know
-      // who to pay back). Unpaid holds disappear after 15 minutes on their own.
-      if (booking.status === 'PAYMENT_PENDING') {
-        return badRequest('Payment is still being processed. If you do not pay, the slot is released automatically.');
-      }
+    // Calculate refund
+    const refund = calculateRefund(booking, cancelledBy);
 
-      // Determine who is cancelling
-      let cancelledBy = 'PLAYER';
-      if (isVenueOwner && !isCustomer) {
-        cancelledBy = 'VENDOR';
-      } else if (isAdmin && !isCustomer && !isVenueOwner) {
-        cancelledBy = 'ADMIN';
-      }
+    booking.status = 'CANCELLED';
+    booking.cancelledBy = cancelledBy;
+    booking.cancelledAt = new Date();
+    booking.cancellationReason = cancellationReason?.trim() || undefined;
+    booking.refundPercent = refund.refundPercent;
+    booking.refundAmount = refund.refundAmount;
 
-      // ── VENDOR CANNOT CANCEL BOOKINGS ─────────────────────────────────
-      if (cancelledBy === 'VENDOR') {
-        return forbidden('Vendors cannot cancel bookings. Please contact admin if needed.');
-      }
-
-      // Player-initiated: check if slot already started
-      if (cancelledBy === 'PLAYER') {
-        const hrs = hoursUntilSlot(booking);
-        if (hrs <= 0) {
-          return badRequest('Cannot cancel — the slot has already started or passed.');
-        }
-      }
-
-      // Claim the booking atomically before asking Razorpay for a refund, so
-      // two concurrent cancellations can never pay out twice.
-      const claimed = await claimCancelled(booking._id);
-      if (!claimed) {
-        return conflict('Booking is already cancelled.');
-      }
-
-      // Calculate refund
-      const refund = calculateRefund(booking, cancelledBy);
-
-      booking.status = 'CANCELLED';
-      booking.cancelledBy = cancelledBy;
-      booking.cancelledAt = new Date();
-      booking.cancellationReason = cancellationReason?.trim() || undefined;
-      booking.refundPercent = refund.refundPercent;
-      booking.refundAmount = refund.refundAmount;
-
-      // The refund is not a note in the DB — ask Razorpay to actually return
-      // the money. If it fails the slot still frees up, but the status records
-      // that the money is still owed.
-      const refundResult = await executeRefund(booking, refund.refundAmount);
-      booking.refundStatus = refundResult.status;
-      booking.refundId = refundResult.refundId;
-      if (refundResult.status === 'FAILED') {
-        console.error('[PATCH /api/bookings/[id]] refund failed', refundResult.error);
-      }
-    } 
-    else {
-      return badRequest('Invalid status update.');
+    // The refund is not a note in the DB — ask Razorpay to actually return
+    // the money. If it fails the slot still frees up, but the status records
+    // that the money is still owed.
+    const refundResult = await executeRefund(booking, refund.refundAmount);
+    Object.assign(booking, refundFieldsAfterAttempt(refundResult, booking.refundAttempts || 0));
+    if (refundResult.status === 'FAILED') {
+      console.error('[PATCH /api/bookings/[id]] refund failed', refundResult.error);
     }
 
     await booking.save();
-
-    // A vendor approval is one of the ways a turf fills up — re-check the whole
-    // turf so the other bookings on it confirm as well.
-    if (booking.status === 'CONFIRMED') {
-      const venueId = booking.venue?._id || booking.venue;
-      await autoConfirmIfReady(venueId, booking.date, booking.startTime, booking.endTime, booking.turf);
-    }
 
     return NextResponse.json({
       success: true,

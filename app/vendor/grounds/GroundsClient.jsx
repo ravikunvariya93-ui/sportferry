@@ -102,7 +102,6 @@ const iconBtn = { background: 'var(--secondary)', border: '1px solid var(--glass
 
 export default function GroundsClient({ venues }) {
   const router = useRouter();
-  const [showVenueModal, setShowVenueModal] = useState(false);
   const [editingVenue, setEditingVenue] = useState(null);
   const [turfModal, setTurfModal] = useState(null); // { venueId, turf? }
 
@@ -124,7 +123,6 @@ export default function GroundsClient({ venues }) {
 
   return (
     <>
-      {showVenueModal && <VenueModal onClose={() => { setShowVenueModal(false); refresh(); }} />}
       {editingVenue && <VenueModal editingVenue={editingVenue} onClose={() => { setEditingVenue(null); refresh(); }} />}
       {turfModal && <TurfModal venueId={turfModal.venueId} turf={turfModal.turf} onClose={() => setTurfModal(null)} onSaved={refresh} />}
 
@@ -133,7 +131,7 @@ export default function GroundsClient({ venues }) {
           <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.5px', marginBottom: '4px' }}>Grounds &amp; Courts</h1>
           <p style={{ color: 'var(--muted)', fontSize: '14px' }}>Manage your venues and the turfs/courts under them.</p>
         </div>
-        <button onClick={() => setShowVenueModal(true)} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 20px', borderRadius: '12px', fontWeight: 600 }}>
+        <button onClick={() => router.push('/vendor/onboarding?new=1')} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 20px', borderRadius: '12px', fontWeight: 600 }}>
           <Plus size={18} /> Add Venue
         </button>
       </header>

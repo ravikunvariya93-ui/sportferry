@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { apiError, badRequest, notFound, unauthorized, forbidden } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Venue from '@/models/Venue';
@@ -28,6 +29,7 @@ export async function GET(request, { params }) {
       return notFound('Venue not found');
     }
 
+    revalidateTag('public-venues');
     return NextResponse.json(venue);
   } catch (error) {
     return apiError(error, 'GET /api/venues/[id]');
@@ -126,6 +128,7 @@ export async function PATCH(request, { params }) {
       }
     }
 
+    revalidateTag('public-venues');
     return NextResponse.json(venue);
   } catch (error) {
     return apiError(error, 'PATCH /api/venues/[id]', { message: 'Something went wrong. Please try again.' });

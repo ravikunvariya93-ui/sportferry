@@ -6,11 +6,13 @@ import User from '@/models/User';
 import Venue from '@/models/Venue';
 import Booking from '@/models/Booking';
 import Turf from '@/models/Turf';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import { PLAYERS_PER_SIDE } from '@/lib/capacity';
 import { getISTDayRange, istTodayISO, addDaysISO } from '@/lib/ist';
-import { commissionOf, bookingTypeBreakdown, dailyTrend, fillRatePct } from '@/lib/adminStats';
+import {
+  commissionOf, breakdownFromCounts, dailyTrendFromCounts, fillRatePct,
+} from '@/lib/adminStats';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import AdminOverviewClient from './AdminOverviewClient';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +20,7 @@ export const dynamic = 'force-dynamic';
 async function getStats() {
   await dbConnect();
 
-  // Keep the PENDING badge from counting bookings whose slot already passed.
+  // Expired PENDING bookings are cancelled (and refunded) before any count.
   await releaseExpiredPendingBookings();
 
   // IST boundaries — the server runs UTC, and the Bookings page counts its tabs
@@ -31,8 +33,8 @@ async function getStats() {
   const [
     totalBookings, cancelledBookings, pendingBookings, confirmedBookings,
     bookingsToday, newUsersThisMonth,
-    totalTurfs, activeVenues, registeredUsers, pendingVendors,
-    allBookings, recentRaw, topVenuesRaw,
+    totalTurfs, activeVenues, registeredPlayers, pendingVendors,
+    totalsRaw, recentRaw, topVenuesRaw, breakdownRaw, trendRaw,
   ] = await Promise.all([
     Booking.countDocuments({ status: { $ne: 'PAYMENT_PENDING' } }),
     Booking.countDocuments({ status: 'CANCELLED' }),
@@ -44,9 +46,17 @@ async function getStats() {
     Venue.countDocuments({ onboardingStatus: 'ACTIVE' }),
     User.countDocuments({ role: 'PLAYER' }),
     Venue.countDocuments({ onboardingStatus: 'PENDING' }),
-    Booking.find({ status: { $ne: 'PAYMENT_PENDING' } })
-      .select('totalAmount playersCount classification bookingType status createdAt')
-      .lean(),
+    // One pass over the collection for every derived KPI. The old version
+    // loaded all bookings into memory and reduced them in JS.
+    Booking.aggregate([
+      { $match: { status: { $ne: 'PAYMENT_PENDING' } } },
+      { $group: {
+        _id: null,
+        players: { $sum: { $ifNull: ['$playersCount', 0] } },
+        confirmedGross: { $sum: { $cond: [{ $eq: ['$status', 'CONFIRMED'] }, { $ifNull: ['$totalAmount', 0] }, 0] } },
+        recentPlayers: { $sum: { $cond: [{ $gte: ['$createdAt', startOfWindow] }, { $ifNull: ['$playersCount', 0] }, 0] } },
+      } },
+    ]),
     Booking.find({ status: { $ne: 'PAYMENT_PENDING' } })
       .sort({ createdAt: -1 }).limit(10)
       .populate('venue', 'name city')
@@ -61,15 +71,27 @@ async function getStats() {
       { $unwind: { path: '$v', preserveNullAndEmptyArrays: true } },
       { $project: { count: 1, revenue: 1, name: '$v.name', city: '$v.city' } },
     ]),
+    // Booking mix and the 30-day trend, both grouped inside MongoDB.
+    Booking.aggregate([
+      { $match: { status: { $ne: 'CANCELLED' } } },
+      { $group: { _id: { classification: '$classification', bookingType: '$bookingType' }, count: { $sum: 1 } } },
+      { $project: { _id: 0, classification: '$_id.classification', bookingType: '$_id.bookingType', count: 1 } },
+    ]),
+    Booking.aggregate([
+      { $match: { status: { $ne: 'CANCELLED' }, createdAt: { $gte: startOfWindow } } },
+      { $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', timezone: 'Asia/Kolkata', date: '$createdAt' } },
+        online: { $sum: { $cond: [{ $ne: ['$bookingType', 'OFFLINE'] }, 1, 0] } },
+        offline: { $sum: { $cond: [{ $eq: ['$bookingType', 'OFFLINE'] }, 1, 0] } },
+      } },
+      { $project: { _id: 0, date: '$_id', online: 1, offline: 1 } },
+    ]),
   ]);
 
-  const nonCancelled = allBookings.filter(b => b.status !== 'CANCELLED');
-  const totalPlayers = nonCancelled.reduce((s, b) => s + (b.playersCount || 0), 0);
-  const grossBookingValue = allBookings.filter(b => b.status === 'CONFIRMED').reduce((s, b) => s + (b.totalAmount || 0), 0);
+  const totals = totalsRaw[0] || { players: 0, confirmedGross: 0, recentPlayers: 0 };
+  const totalPlayers = totals.players || 0;
+  const grossBookingValue = totals.confirmedGross || 0;
   const commission = commissionOf(grossBookingValue, COMMISSION_PERCENT);
-
-  const last30 = allBookings.filter(b => b.createdAt && new Date(b.createdAt) >= startOfWindow);
-  const players30 = last30.reduce((s, b) => s + (b.playersCount || 0), 0);
   // Real turfs, not an assumed 4 per venue.
   const monthlyCapacity = Math.max(1, totalTurfs) * PLAYERS_PER_SIDE * 2 * 30;
 
@@ -77,10 +99,10 @@ async function getStats() {
     totalBookings, cancelledBookings, pendingBookings, confirmedBookings,
     bookingsToday, newUsersThisMonth,
     totalPlayers, grossBookingValue, commission, commissionPercent: COMMISSION_PERCENT,
-    totalTurfs, activeVenues, registeredUsers, pendingVendors,
-    fillRate: fillRatePct(players30, monthlyCapacity),
-    trend: dailyTrend(nonCancelled, 30),
-    breakdown: bookingTypeBreakdown(nonCancelled),
+    totalTurfs, activeVenues, registeredPlayers, pendingVendors,
+    fillRate: fillRatePct(totals.recentPlayers || 0, monthlyCapacity),
+    trend: dailyTrendFromCounts(trendRaw, 30),
+    breakdown: breakdownFromCounts(breakdownRaw),
     topVenues: topVenuesRaw.map((v) => ({
       id: v._id.toString(), name: v.name || 'Unknown', city: v.city || '', count: v.count, revenue: v.revenue,
     })),

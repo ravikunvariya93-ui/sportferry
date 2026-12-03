@@ -2,6 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import PhoneInput from '@/components/ui/PhoneInput';
+import { normalizePhone } from '@/lib/phone';
 import { formatMonthYear, initialsOf } from '@/lib/format';
 import {
   User, Mail, Shield, ShieldCheck, Calendar, LogOut, Phone, ChevronRight, Trash2, AtSign,
@@ -106,7 +108,7 @@ export default function ProfileClient({ initialUser, bookingsSummary = { total: 
       const res = await apiFetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, city }),
+        body: JSON.stringify({ name, phone: normalizePhone(phone), city }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -311,16 +313,13 @@ export default function ProfileClient({ initialUser, bookingsSummary = { total: 
             {/* Phone */}
             <div>
               <label style={labelStyle}>Phone Number</label>
-              <div style={{ position: 'relative' }}>
-                <Phone size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  style={{ ...inputStyle, paddingLeft: '42px' }}
-                />
-              </div>
+              <PhoneInput
+                id="profile-phone"
+                value={phone}
+                onChange={setPhone}
+                inputStyle={inputStyle}
+                selectStyle={{ ...inputStyle, width: 118 }}
+              />
             </div>
 
             {/* City / Location */}

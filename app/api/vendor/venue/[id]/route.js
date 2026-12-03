@@ -3,14 +3,9 @@ import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 
-import { SPORT_TYPES } from '@/lib/constants';
+import { SPORT_TYPES, PRICE_BANDS } from '@/lib/constants';
+import { normalizePriceBands } from '@/lib/pricing';
 import { ownedVenue } from '@/lib/vendorAuth';
-
-const numOrNull = (v) => {
-  if (v === null || v === '' || v === undefined) return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
-};
 
 export async function PATCH(request, { params }) {
   try {
@@ -46,11 +41,14 @@ export async function PATCH(request, { params }) {
     }
     if (body.pricing !== undefined) {
       const p = body.pricing || {};
-      const pricing = { weekday: numOrNull(p.weekday), weekend: numOrNull(p.weekend), peak: numOrNull(p.peak) };
-      // A venue must still have a base rate; keep pricePerHour as the weekday mirror.
-      const weekday = pricing.weekday ?? pricing.weekend;
+      const pricing = {
+        weekdayBands: normalizePriceBands(p.weekdayBands),
+        weekendBands: normalizePriceBands(p.weekendBands),
+      };
+      // Keep pricePerHour as the weekday 06–10 AM mirror used by listings.
+      const weekday = pricing.weekdayBands[PRICE_BANDS[0].id];
       if (!weekday || weekday <= 0) {
-        return badRequest('A weekday price is required.');
+        return badRequest('A weekday 06 AM - 10 AM rate is required.');
       }
       venue.pricing = pricing;
       venue.pricePerHour = weekday;

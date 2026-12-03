@@ -1,29 +1,52 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/clientApi';
 import { formatINR, formatNumber } from '@/lib/format';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import Link from 'next/link';
 import {
   Users, Building2, CalendarCheck, TrendingUp, IndianRupee, Percent,
   BarChart3, Activity, Layers, UserCheck, Wallet, Tag, Settings, ShieldCheck,
+  CheckCircle2, Clock,
 } from 'lucide-react';
 import styles from './admin.module.css';
 
 const STATUS_DOT = { CONFIRMED: '#22c55e', PENDING: '#fbbf24', CANCELLED: '#f87171' };
-const STATUS_BADGE = {
-  CONFIRMED: styles.badgeConfirmed,
-  PENDING: styles.badgePending,
-  CANCELLED: styles.badgeCancelled,
-};
+
+function PendingVendorCount({ initial }) {
+  const [count, setCount] = useState(initial ?? 0);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await apiFetch('/api/admin/venues?status=PENDING&counts=1&limit=1');
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        setCount(data.counts?.PENDING ?? 0);
+      } catch { /* keep the last known count */ }
+    };
+    load();
+    const id = setInterval(load, 30000);
+    window.addEventListener('focus', load);
+    return () => { active = false; clearInterval(id); window.removeEventListener('focus', load); };
+  }, []);
+
+  return <>{count} pending</>;
+}
 
 export default function AdminOverviewClient({ stats }) {
   const {
-    totalBookings, totalPlayers, grossBookingValue, commission, commissionPercent,
-    totalTurfs, activeVenues, registeredUsers, fillRate, pendingVendors,
+    totalBookings, confirmedBookings, pendingBookings,
+    totalPlayers, grossBookingValue, commission, commissionPercent,
+    totalTurfs, activeVenues, registeredPlayers, fillRate, pendingVendors,
     trend, breakdown, topVenues, recentBookings,
   } = stats;
 
   const KPIS = [
+    { label: 'Confirmed Bookings', value: formatNumber(confirmedBookings), Icon: CheckCircle2, color: '#22c55e', bg: 'rgba(34,197,94,0.12)', href: '/admin/bookings?status=CONFIRMED' },
+    { label: 'Pending Bookings', value: formatNumber(pendingBookings), Icon: Clock, color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', href: '/admin/bookings?status=PENDING' },
     { label: 'Total Bookings', value: formatNumber(totalBookings), Icon: CalendarCheck, color: '#06b6d4', bg: 'rgba(6,182,212,0.12)', href: '/admin/bookings' },
     { label: 'Total Players', value: formatNumber(totalPlayers), Icon: Users, color: '#6366f1', bg: 'rgba(99,102,241,0.12)', href: '/admin/users' },
     { label: 'Gross Booking Value', value: formatINR(grossBookingValue), Icon: TrendingUp, color: '#22c55e', bg: 'rgba(34,197,94,0.12)', href: '/admin/bookings?status=CONFIRMED' },
@@ -31,14 +54,14 @@ export default function AdminOverviewClient({ stats }) {
   ];
 
   const PLATFORM = [
-    { label: 'Active Venues', value: activeVenues, Icon: Building2, color: '#22c55e' },
-    { label: 'Total Turfs', value: totalTurfs, Icon: Layers, color: '#06b6d4' },
-    { label: 'Registered Users', value: formatNumber(registeredUsers), Icon: UserCheck, color: '#6366f1' },
-    { label: 'Fill Rate', value: `${fillRate}%`, Icon: Percent, color: '#f59e0b' },
+    { label: 'Active Venues', value: activeVenues, Icon: Building2, color: '#22c55e', href: '/admin/vendors?status=ACTIVE' },
+    { label: 'Total Turfs', value: totalTurfs, Icon: Layers, color: '#06b6d4', href: '/admin/vendors' },
+    { label: 'Players', value: formatNumber(registeredPlayers), Icon: UserCheck, color: '#6366f1', href: '/admin/users?role=PLAYER' },
+    { label: 'Fill Rate', value: `${fillRate}%`, Icon: Percent, color: '#f59e0b', href: '/admin/reports' },
   ];
 
   const QUICK = [
-    { label: 'Approve Vendors', sub: `${pendingVendors} pending`, href: '/admin/vendors?status=PENDING', Icon: ShieldCheck },
+    { label: 'Approve Vendors', sub: <PendingVendorCount initial={pendingVendors} />, href: '/admin/vendors?status=PENDING', Icon: ShieldCheck },
     { label: 'Manage Users', href: '/admin/users', Icon: Users },
     { label: 'View Payouts', href: '/admin/payouts', Icon: Wallet },
     { label: 'View Offers', href: '/admin/promotions', Icon: Tag },
@@ -134,8 +157,8 @@ export default function AdminOverviewClient({ stats }) {
       <div className={styles.sectionCard}>
         <h2 className={styles.sectionTitle}>Platform Overview</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '16px' }}>
-          {PLATFORM.map(({ label, value, Icon, color }) => (
-            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', border: '1px solid var(--admin-border)', borderRadius: '12px' }}>
+          {PLATFORM.map(({ label, value, Icon, color, href }) => (
+            <Link key={label} href={href} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', border: '1px solid var(--admin-border)', borderRadius: '12px', textDecoration: 'none', color: 'inherit' }}>
               <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${color}1f`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Icon size={18} />
               </div>
@@ -143,7 +166,7 @@ export default function AdminOverviewClient({ stats }) {
                 <div style={{ fontSize: '20px', fontWeight: 800 }}>{value}</div>
                 <div style={{ fontSize: '12px', color: '#64748b' }}>{label}</div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>
@@ -212,7 +235,7 @@ export default function AdminOverviewClient({ stats }) {
                     </div>
                     <div style={{ fontSize: '11px', color: '#64748b' }}>{b.venueCity}</div>
                   </div>
-                  <span className={`${styles.badge} ${STATUS_BADGE[b.status] || styles.badgeUser}`}>{b.status}</span>
+                  <span className={`${styles.badge} ${adminBadgeClass(b.status, styles)}`}>{b.status}</span>
                   <div style={{ fontWeight: 700, color: '#22c55e', fontSize: '13px', marginLeft: '10px', flexShrink: 0 }}>{formatINR(b.amount)}</div>
                 </div>
               ))}

@@ -6,13 +6,13 @@
 - **AuthZ, layered:**
   1. `middleware.js` — role-gates `/admin`, `/vendor` (redirect), returns 401/403 for `/api/*`; public allowlist is explicit.
   2. Each handler re-checks the role — and it reads it from the **database**, not from the JWT (`hasRole` in `lib/auth.js`), so a demotion takes effect immediately. The handlers are the real enforcement point.
-- **Registration:** `role` from body is **discarded**, always `PLAYER` (or `VENDOR` when explicitly chosen) — no self-elevation. Promotion only via authenticated admin API or `scripts/create-admin.cjs`.
+- **Registration:** `role` from body is **discarded**, always `PLAYER` (or `VENDOR` when explicitly chosen) — no self-elevation. Promotion only via authenticated admin API or `scripts/create-admin.cjs`. Email and Google signup both require a validated mobile for the selected country code; `lib/phone.js` is the single parser/validator and values are stored normalized as `+<code><digits>`. Google carries it in the short-lived, URL-encoded `sportferry_oauth_phone` cookie (15 min), which the callback revalidates with `isValidRequiredPhone`, clears after reading, and never uses to overwrite an existing number. Google still links to the existing account with the same email.
 - **Payments:**
   - Razorpay HMAC-SHA256 signature verification (`order|payment` vs signature) server-side before confirming.
   - The payment is then **fetched from Razorpay** and must be `captured` and cover the booking amount — a signature alone is not enough.
-  - A signature-verified **webhook** (`/api/payments/webhook`, `RAZORPAY_WEBHOOK_SECRET`) confirms bookings when the player closes the browser, and refunds payments whose hold expired.
+  - A signature-verified **webhook** (`/api/payments/webhook`, `RAZORPAY_WEBHOOK_SECRET`) confirms bookings when the player closes the browser, refunds payments whose hold expired, and reconciles `refund.created`/`processed`/`failed` events into the booking.
   - Booking state transitions only inside transactions.
-- **Refunds:** every cancellation calls Razorpay (`lib/refunds.js`) and records `refundStatus` + `refundId` on the booking. The UI only claims a refund when the money actually moved.
+- **Refunds:** every cancellation calls Razorpay (`lib/refunds.js`) with a stable per-booking `receipt` (its idempotency key) and records `refundStatus`, `refundId`, the real `refundError`, and an automatic retry schedule (`refundAttempts`, `refundNextAttemptAt`). Before/after a failed create the app fetches existing refunds for the payment, so a retry can never create a second refund. `runDueRefunds` (called on existing read-path maintenance) retries due failures with backoff up to every 24h until success. The UI only claims a refund when the money actually moved.
 - **Capacity:** a per-slot lock document (`models/SlotLock.js`) makes concurrent bookings for the same slot collide instead of both passing the capacity check; the loser retries (`lib/bookingTransactions.js`).
 - **Secrets:** `.env*.local` gitignored; `scratch/` gitignored after incident `d3fd994`; `.env.example` contains no values.
 - **Uploads:** VENDOR/ADMIN only, image MIME check, 5MB cap, file-count cap, stored on Vercel Blob (not the app host).

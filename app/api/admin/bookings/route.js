@@ -5,11 +5,12 @@ import { parseListParams } from '@/lib/apiParams';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { applyCancellation } from '@/lib/cancelBooking';
-import { autoConfirmIfReady, releaseExpiredPendingBookings } from '@/lib/booking-utils';
+
 import { getISTDayRange, istTodayISO, formatBookingDate } from '@/lib/ist';
 import { bookingRef } from '@/lib/bookingRef';
 import { escapeRegex } from '@/lib/validation';
 import { claimCancelled } from '@/lib/bookingClaims';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export async function GET(request) {
   try {
@@ -28,9 +29,10 @@ export async function GET(request) {
 
     await dbConnect();
 
-    // Past slots that never filled are stale — move them to CANCELLED before
-    // filtering so the status tabs and counts agree.
+    // Past slots that never filled are cancelled before filtering so the
+    // status tabs and counts agree with the database.
     await releaseExpiredPendingBookings();
+
 
     const query = { status: { $ne: 'PAYMENT_PENDING' } };
     if (status) query.status = status;
@@ -163,20 +165,13 @@ export async function PATCH(request) {
 
     const { bookingId, status, cancellationReason } = await request.json();
     if (!bookingId || !status) return badRequest('bookingId and status are required');
-    if (!['PENDING', 'CONFIRMED', 'CANCELLED'].includes(status)) {
-      return badRequest('Invalid status');
+    if (status !== 'CANCELLED') {
+      return badRequest('Manual status changes are disabled; this route only cancels bookings.');
     }
 
     await dbConnect();
     const booking = await Booking.findById(bookingId);
     if (!booking) return notFound('Booking not found');
-
-    if (booking.status === 'CANCELLED' && status !== 'CANCELLED') {
-      return badRequest('A cancelled booking cannot be re-activated.');
-    }
-    if (status === 'CONFIRMED' && booking.status === 'PAYMENT_PENDING') {
-      return badRequest('A payment-pending hold can only be confirmed by payment.');
-    }
 
     if (status === 'CANCELLED') {
       if (booking.status === 'PAYMENT_PENDING') {
@@ -205,14 +200,13 @@ export async function PATCH(request) {
         refundPercent: booking.refundPercent,
         refundAmount: booking.refundAmount,
         refundStatus: booking.refundStatus,
+        refundError: booking.refundError || null,
+        refundAttempts: booking.refundAttempts || 0,
+        refundLastAttemptAt: booking.refundLastAttemptAt || null,
+        refundNextAttemptAt: booking.refundNextAttemptAt || null,
       };
       if (booking.refundId) update.refundId = booking.refundId;
       const saved = await Booking.findByIdAndUpdate(booking._id, { $set: update }, { new: true });
-
-      // An admin approval can be what fills a turf up — confirm the rest of it.
-      if (saved?.status === 'CONFIRMED') {
-        await autoConfirmIfReady(saved.venue, saved.date, saved.startTime, saved.endTime, saved.turf);
-      }
 
       return NextResponse.json({
         id: saved._id.toString(),
@@ -221,19 +215,7 @@ export async function PATCH(request) {
       });
     }
 
-    booking.status = status;
-    await booking.save();
-
-    // An admin approval can be what fills a turf up — confirm the rest of it.
-    if (booking.status === 'CONFIRMED') {
-      await autoConfirmIfReady(booking.venue, booking.date, booking.startTime, booking.endTime, booking.turf);
-    }
-
-    return NextResponse.json({
-      id: booking._id.toString(),
-      status: booking.status,
-      refundStatus: booking.refundStatus ?? 'NONE',
-    });
+    return badRequest('Unreachable status update.');
   } catch (error) {
     return apiError(error, 'PATCH /api/admin/bookings');
   }

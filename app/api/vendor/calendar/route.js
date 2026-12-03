@@ -7,6 +7,7 @@ import { getISTDayRange } from '@/lib/ist';
 import { blocksForDate } from '@/lib/blockedSlots';
 import { loadTurfs } from '@/lib/turfs';
 import { buildDayGrid } from '@/lib/calendarData';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { ownedVenue } from '@/lib/vendorAuth';
 
 export async function GET(request) {
@@ -23,6 +24,8 @@ export async function GET(request) {
     await dbConnect();
     const venue = await ownedVenue(session, searchParams.get('venueId'));
     if (!venue) return notFound('Venue not found.');
+
+    await releaseExpiredPendingBookings({ venue: venue._id });
 
     const { startUTC, endUTC } = getISTDayRange(date);
     const [bookings, blocks, turfs] = await Promise.all([

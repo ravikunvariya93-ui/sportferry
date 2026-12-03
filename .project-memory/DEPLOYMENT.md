@@ -28,10 +28,26 @@
 
 `.env.local` is fully populated locally and gitignored (`.env*.local`). Never commit it; `.env.example` is the committed template.
 
+## Scaling — code done, external steps still needed
+Implemented in the repo: expiry cleanup runs on the read paths that list or count PENDING bookings (`releaseExpiredPendingBookings`, bounded to 100 past-day rows per call), plus lazy `cleanupExpiredPayments`; there is no Vercel cron. Mongo aggregations power admin overview / payouts / vendor dashboard, the vendor booking table caps at 500 rows, public listings are cached 60s tagged `public-venues`, `prebuild` syncs indexes, and TTLs cover audit logs (1 year) and rate-limit counters (7 days).
+
+**Explicit decisions (do not change without asking):**
+- **No cron at all (2026-12).** `vercel.json` and `/api/cron/maintenance` were removed; expired PENDING is cancelled/refunded when a relevant page or API reads it. The same read-path maintenance runs `runDueRefunds`, retrying failed refunds with 5m→15m→1h→6h→24h backoff (capped at daily) until Razorpay accepts them. The atomic claims prevent duplicate refunds under concurrent reads; no `CRON_SECRET` or Vercel Cron plan is needed.
+- **One shared MongoDB cluster** for dev and prod, as before. No split; be careful with load tests since they hit live data. The `test` database warning in the build log is informational.
+- **Rate limits stay in MongoDB** (`lib/rateLimit.js`) — no Redis/Upstash.
+- **Required Razorpay dashboard config (2026-12):** subscribe `refund.created`, `refund.processed` and `refund.failed` to `https://sportferry.com/api/payments/webhook` using the existing `RAZORPAY_WEBHOOK_SECRET`. If the API returns `403 Access is forbidden` for refund creation, Razorpay support must enable API refunds (and the account needs enough available balance); dashboard-issued refunds still work and the webhook reconciles them.
+
+**Remaining external options (not requested, listed for completeness):**
+1. A queue for refunds/webhook work with retries and a dead-letter queue.
+2. Error monitoring (Sentry / Vercel Observability) — still an open gap in `SECURITY.md`.
+3. A read replica for public listings/reports if DB CPU rises; writes stay on primary.
+4. Containers via the existing `output: 'standalone'` build if serverless cold starts dominate.
+5. Archival beyond the 1-year `auditlogs` TTL if compliance requires longer retention.
+
 ## Release checklist
 1. `npm test` green.
 2. `npm run lint` green.
-3. `npm run build` completes (⚠ unverified recently).
+3. `npm run build` completes — verified 2026-12-02; it now syncs indexes first (`prebuild`).
 4. Confirm env vars set on the target (Vercel project settings).
 5. Razorpay mode (test vs live keys) matches the environment.
 6. Images: `images.remotePatterns` allows only Unsplash hosts — new image hosts must be added to `next.config.mjs`.

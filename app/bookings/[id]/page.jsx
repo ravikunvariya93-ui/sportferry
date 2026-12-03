@@ -9,8 +9,9 @@ import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { auth } from '@/lib/auth';
 import { formatSlotLabel, formatBookingDate } from '@/lib/ist';
-import { formatINR } from '@/lib/format';
 import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+import { formatINR } from '@/lib/format';
+import { statusStyle } from '@/lib/statusStyles';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,11 +20,6 @@ export const metadata = {
   description: 'View your Sportferry booking ticket.',
 };
 
-const STATUS_STYLES = {
-  CONFIRMED: { label: 'Confirmed', color: '#16a34a', bg: 'rgba(22,163,74,0.12)' },
-  PENDING: { label: 'Pending', color: '#d97706', bg: 'rgba(251,191,36,0.12)' },
-  CANCELLED: { label: 'Cancelled', color: '#dc2626', bg: 'rgba(239,68,68,0.12)' },
-};
 
 export default async function BookingTicketPage({ params }) {
   await dbConnect();
@@ -52,21 +48,18 @@ export default async function BookingTicketPage({ params }) {
   const isAdmin = session.user.role === 'ADMIN';
   if (!isCustomer && !isVenueOwner && !isAdmin) return notFound();
 
-  // A slot that has passed without filling is cancelled, not pending.
-  if (booking.status === 'PENDING' && await releaseExpiredPendingBookings({ _id: booking._id })) {
-    booking.status = 'CANCELLED';
-    booking.cancelledBy = 'ADMIN';
-    booking.cancellationReason = 'Slot passed without enough players (auto-refunded)';
-    booking.refundPercent = 100;
-    booking.refundAmount = booking.totalAmount || 0;
-  }
+  await releaseExpiredPendingBookings({ _id: booking._id });
+  booking = await Booking.findById(booking._id)
+    .populate('venue', 'name area city address owner')
+    .populate('user', 'name email')
+    .lean();
 
   const h = headers();
   const host = h.get('x-forwarded-host') || h.get('host') || 'localhost:3000';
   const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
   const ticketUrl = `${proto}://${host}/bookings/${params.id}`;
 
-  const status = STATUS_STYLES[booking.status] || STATUS_STYLES.PENDING;
+  const status = statusStyle(booking.status);
   const isConfirmed = booking.status === 'CONFIRMED';
   const statusNote = booking.status === 'CONFIRMED'
     ? 'Your booking is confirmed.'

@@ -6,6 +6,8 @@ import { AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { signIn, getSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import GooglePhonePrompt from '@/components/Auth/GooglePhonePrompt';
+import { OAUTH_COOKIE_MAX_AGE, OAUTH_PHONE_COOKIE } from '@/lib/constants';
 
 const OAUTH_ERRORS = {
   google_no_email: 'Google did not share an email address with us. Please sign in with your email and password.',
@@ -16,6 +18,7 @@ const OAUTH_ERRORS = {
   Configuration: 'Google sign-in is not configured on this server right now. Please use your email and password.',
   blocked: 'This account has been blocked. Please contact support if you think this is a mistake.',
   suspended: 'Your vendor account is suspended. Contact support@sportferry.com to resolve it.',
+  phone_required: 'Enter your mobile number before continuing with Google.',
 };
 
 const GoogleIcon = () => (
@@ -33,6 +36,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [googlePhoneOpen, setGooglePhoneOpen] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState(null);
   const router = useRouter();
 
@@ -85,7 +89,16 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = () => {
+    setError('');
+    setGooglePhoneOpen(true);
+  };
+
+  const handleGooglePhoneConfirm = (phone) => {
+    setGooglePhoneOpen(false);
     setGoogleLoading(true);
+    try {
+      document.cookie = `${OAUTH_PHONE_COOKIE}=${encodeURIComponent(phone)}; path=/; max-age=${OAUTH_COOKIE_MAX_AGE}; samesite=lax`;
+    } catch { /* ignore */ }
     signIn('google', { callbackUrl: callbackUrl || '/' });
   };
 
@@ -139,6 +152,13 @@ export default function LoginPage() {
           <GoogleIcon />
           {googleLoading ? 'Redirecting...' : 'Continue with Google'}
         </button>
+
+        <GooglePhonePrompt
+          open={googlePhoneOpen}
+          loading={googleLoading}
+          onClose={() => setGooglePhoneOpen(false)}
+          onConfirm={handleGooglePhoneConfirm}
+        />
 
         {/* Divider */}
         <div style={{
@@ -205,7 +225,7 @@ export default function LoginPage() {
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: 'var(--muted)' }}>
-          Don&apos;t have an account? <Link href="/register" style={{ color: 'var(--primary)', fontWeight: '500' }}>Sign up</Link>
+          Don&apos;t have an account? <Link href={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/register'} style={{ color: 'var(--primary)', fontWeight: '500' }}>Sign up</Link>
         </div>
       </div>
 

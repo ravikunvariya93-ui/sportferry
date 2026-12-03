@@ -7,6 +7,23 @@ import { sharedRateLimit as rateLimit } from '@/lib/rateLimit';
 const MAX_FILES = 6;
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB per file
 
+// Private Blob stores reject `access: 'public'`; public stores reject the
+// reverse. Store venue photos in whatever the configured store supports and
+// hand back a URL that renders in both cases (private blobs go through
+// /api/blob, which is allowlisted in middleware).
+async function putVenueImage(path, file) {
+  const options = { addRandomSuffix: true };
+  try {
+    const blob = await put(path, file, { ...options, access: 'private' });
+    const pathname = new URL(blob.url).pathname.slice(1);
+    return `/api/blob?pathname=${encodeURIComponent(pathname)}`;
+  } catch (error) {
+    if (!/public store/i.test(error?.message || '')) throw error;
+    const blob = await put(path, file, { ...options, access: 'public' });
+    return blob.url;
+  }
+}
+
 export async function POST(request) {
   try {
     const session = await auth();
@@ -43,11 +60,8 @@ export async function POST(request) {
       }
       // Never trust the client filename — strip anything that isn't safe.
       const safeName = String(file.name || 'image').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
-      const blob = await put(`venues/${session.user.id}/${Date.now()}-${safeName}`, file, {
-        access: 'public',
-        addRandomSuffix: true,
-      });
-      urls.push(blob.url);
+      const path = `venues/${session.user.id}/${Date.now()}-${safeName}`;
+      urls.push(await putVenueImage(path, file));
     }
 
     return NextResponse.json({ urls }, { status: 201 });

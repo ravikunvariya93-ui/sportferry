@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  margin-top: auto;
+  margin-top: 48px;
   padding: 72px 0 28px;
   background: linear-gradient(135deg, var(--footer-bg) 0%, var(--footer-bg-deep) 72%);
   color: var(--footer-text);
@@ -331,6 +331,7 @@
 
 @media (max-width: 640px) {
   .footer {
+    margin-top: 32px;
     padding: 40px 0 24px;
   }
 

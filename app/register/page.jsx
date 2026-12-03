@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { signIn, getSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -8,8 +8,11 @@ import {
   AlertCircle, Users, Building2, Eye, EyeOff, Check, Loader2, ShieldCheck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/clientApi';
+import GooglePhonePrompt from '@/components/Auth/GooglePhonePrompt';
+import PhoneInput from '@/components/ui/PhoneInput';
+import { OAUTH_COOKIE_MAX_AGE, OAUTH_PHONE_COOKIE, OAUTH_ROLE_COOKIE } from '@/lib/constants';
 import {
-  isValidPassword, NAME_MAX, PASSWORD_MIN,
+  isValidPassword, isValidPhone, NAME_MAX, PASSWORD_MIN,
 } from '@/lib/validation';
 import styles from './register.module.css';
 
@@ -62,6 +65,7 @@ function passwordStrength(value) {
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -74,7 +78,19 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [googlePhoneOpen, setGooglePhoneOpen] = useState(false);
+  const [googleError, setGoogleError] = useState('');
   const router = useRouter();
+  const [callbackUrl, setCallbackUrl] = useState(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // Only same-site paths — never an absolute URL (open-redirect guard).
+    const raw = params.get('callbackUrl');
+    if (raw && raw.startsWith('/') && !raw.startsWith('//')) setCallbackUrl(raw);
+    if (params.get('error') === 'phone_required') {
+      setGoogleError('Enter your mobile number before continuing with Google.');
+    }
+  }, []);
 
   const submitControllerRef = React.useRef(null);
 
@@ -93,10 +109,14 @@ export default function RegisterPage() {
   const validate = useCallback(() => {
     const errors = {};
     const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
     const trimmedEmail = email.trim();
 
     if (!trimmedName) errors.name = 'Enter your full name.';
     else if (trimmedName.length > NAME_MAX) errors.name = `Name must be at most ${NAME_MAX} characters.`;
+
+    if (!trimmedPhone) errors.phone = 'Enter your mobile number.';
+    else if (!isValidPhone(trimmedPhone)) errors.phone = 'Enter a valid mobile number for the selected country.';
 
     if (!trimmedEmail) errors.email = 'Enter your email address.';
     else if (!EMAIL_RE.test(trimmedEmail)) errors.email = 'Enter a valid email address.';
@@ -108,7 +128,7 @@ export default function RegisterPage() {
     else if (password && confirmPassword !== password) errors.confirmPassword = 'Passwords do not match.';
 
     return errors;
-  }, [name, email, password, confirmPassword]);
+  }, [name, phone, email, password, confirmPassword]);
 
   const errors = validate();
   const showError = (field) => (submitAttempted || touched[field]) && errors[field];
@@ -138,7 +158,7 @@ export default function RegisterPage() {
       const res = await apiFetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, username, email, password, role }),
+        body: JSON.stringify({ name, phone: phone.trim(), username, email, password, role }),
         signal,
       });
 
@@ -148,11 +168,14 @@ export default function RegisterPage() {
         // bouncing to /login for a second step.
         const result = await signIn('credentials', { redirect: false, username, password });
         if (result?.error) {
-          router.push('/login');
+          router.push(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/login');
         } else {
-          const session = await getSession();
-          if (session?.user?.role === 'VENDOR') router.push('/vendor');
-          else router.push('/');
+          if (callbackUrl) router.push(callbackUrl);
+          else {
+            const session = await getSession();
+            if (session?.user?.role === 'VENDOR') router.push('/vendor');
+            else router.push('/');
+          }
           router.refresh();
         }
       } else {
@@ -169,12 +192,20 @@ export default function RegisterPage() {
 
   const handleGoogleSignUp = () => {
     if (googleLoading || loading) return;
+    setGoogleError('');
+    setGooglePhoneOpen(true);
+  };
+
+  const handleGooglePhoneConfirm = (phone) => {
+    setGooglePhoneOpen(false);
     setGoogleLoading(true);
-    // Remember the chosen role so the Google callback can honour it (PLAYER/VENDOR).
     try {
-      document.cookie = `sportferry_oauth_role=${role}; path=/; max-age=900; samesite=lax`;
+      // The callback reads both cookies to create the account with the chosen
+      // role and the mobile number entered here.
+      document.cookie = `${OAUTH_ROLE_COOKIE}=${role}; path=/; max-age=${OAUTH_COOKIE_MAX_AGE}; samesite=lax`;
+      document.cookie = `${OAUTH_PHONE_COOKIE}=${encodeURIComponent(phone)}; path=/; max-age=${OAUTH_COOKIE_MAX_AGE}; samesite=lax`;
     } catch { /* ignore */ }
-    signIn('google', { callbackUrl: '/' });
+    signIn('google', { callbackUrl: callbackUrl || '/' });
   };
 
   const roleLabel = role === 'VENDOR' ? 'Ground Owner' : 'Player';
@@ -249,6 +280,20 @@ export default function RegisterPage() {
               {googleLoading ? 'Redirecting…' : `Continue as ${roleLabel} with Google`}
             </button>
 
+            {googleError && (
+              <p className={styles.fieldError} role="alert" style={{ marginTop: 10 }}>
+                <AlertCircle size={13} aria-hidden="true" /> {googleError}
+              </p>
+            )}
+
+            <GooglePhonePrompt
+              open={googlePhoneOpen}
+              initialPhone={phone}
+              loading={googleLoading}
+              onClose={() => setGooglePhoneOpen(false)}
+              onConfirm={handleGooglePhoneConfirm}
+            />
+
             <div className={styles.divider}>or sign up with email</div>
 
             <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -271,6 +316,27 @@ export default function RegisterPage() {
                   {showError('name') && (
                     <p className={styles.fieldError} id="reg-name-error">
                       <AlertCircle size={13} aria-hidden="true" /> {errors.name}
+                    </p>
+                  )}
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="reg-phone">Mobile number</label>
+                  <PhoneInput
+                    id="reg-phone"
+                    value={phone}
+                    onChange={setPhone}
+                    onBlur={() => markTouched('phone')}
+                    inputClassName={`${styles.input} ${showError('phone') ? styles.inputError : ''}`}
+                    selectClassName={styles.input}
+                    selectStyle={{ width: 118 }}
+                    ariaInvalid={showError('phone') ? 'true' : undefined}
+                    describedBy={describedBy('phone')}
+                    required
+                  />
+                  {showError('phone') && (
+                    <p className={styles.fieldError} id="reg-phone-error">
+                      <AlertCircle size={13} aria-hidden="true" /> {errors.phone}
                     </p>
                   )}
                 </div>

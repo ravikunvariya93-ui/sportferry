@@ -5,6 +5,9 @@ import { apiFetch, apiErrorMessage } from '@/lib/clientApi';
 import { useRouter } from 'next/navigation';
 import { IndianRupee, Save, CheckCircle2, AlertCircle, Plus, Trash2, X } from 'lucide-react';
 import { OFFER_DAYS } from '@/lib/offers';
+import { PRICE_BANDS } from '@/lib/constants';
+import { formatINR } from '@/lib/format';
+import PricingFields from '@/components/PricingFields/PricingFields';
 
 const fieldStyle = { width: '100%', padding: '12px', background: 'var(--secondary)', border: '1px solid var(--glass-border)', borderRadius: '10px', color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '14px' };
 const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.4px' };
@@ -12,9 +15,8 @@ const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 700, margin
 function VenuePricing({ venue }) {
   const router = useRouter();
   const [form, setForm] = useState({
-    weekday: venue.pricing.weekday ?? venue.pricePerHour ?? '',
-    weekend: venue.pricing.weekend ?? '',
-    peak: venue.pricing.peak ?? '',
+    weekdayBands: Object.fromEntries(PRICE_BANDS.map(b => [b.id, venue.pricing.weekdayBands?.[b.id] ?? ''])),
+    weekendBands: Object.fromEntries(PRICE_BANDS.map(b => [b.id, venue.pricing.weekendBands?.[b.id] ?? ''])),
     discountPercent: venue.discountPercent || 0,
   });
   const [saving, setSaving] = useState(false);
@@ -36,7 +38,7 @@ function VenuePricing({ venue }) {
   };
 
   const preview = (() => {
-    const base = Number(form.weekday) || 0;
+    const base = Number(form.weekdayBands?.[PRICE_BANDS[0].id]) || 0;
     const disc = Number(form.discountPercent) || 0;
     return Math.round((base * (100 - disc)) / 100);
   })();
@@ -49,18 +51,22 @@ function VenuePricing({ venue }) {
         <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{venue.city}</span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '14px' }}>
-        <div><label style={labelStyle}>Weekday (Mon–Fri) ₹/6 players/hr *</label><input style={fieldStyle} inputMode="numeric" value={form.weekday} onChange={e => setForm(p => ({ ...p, weekday: e.target.value }))} /></div>
-        <div><label style={labelStyle}>Weekend (Sat–Sun) ₹/6 players/hr</label><input style={fieldStyle} inputMode="numeric" value={form.weekend} onChange={e => setForm(p => ({ ...p, weekend: e.target.value }))} placeholder="same as weekday" /></div>
-        <div><label style={labelStyle}>Peak Hours (5–11 PM) ₹/6 players/hr</label><input style={fieldStyle} inputMode="numeric" value={form.peak} onChange={e => setForm(p => ({ ...p, peak: e.target.value }))} placeholder="optional" /></div>
-        <div><label style={labelStyle}>Discount %</label><input style={fieldStyle} inputMode="numeric" value={form.discountPercent} onChange={e => setForm(p => ({ ...p, discountPercent: e.target.value }))} /></div>
+      <PricingFields
+        value={form}
+        onChange={pricing => setForm(p => ({ ...p, ...pricing }))}
+        fieldStyle={fieldStyle}
+        labelStyle={labelStyle}
+      />
+      <div style={{ marginTop: '14px', maxWidth: '220px' }}>
+        <label style={labelStyle}>Discount %</label>
+        <input style={fieldStyle} inputMode="numeric" value={form.discountPercent} onChange={e => setForm(p => ({ ...p, discountPercent: e.target.value }))} />
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '18px', flexWrap: 'wrap' }}>
         <button onClick={save} disabled={saving} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 22px', borderRadius: '12px', fontWeight: 700, opacity: saving ? 0.7 : 1 }}>
           <Save size={17} /> {saving ? 'Saving…' : 'Save Pricing'}
         </button>
-        <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Effective weekday rate: <strong style={{ color: 'var(--primary)' }}>₹{preview}</strong>/6 players/hr (₹{Math.round(preview / 6)}/player)</span>
+        <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Effective weekday 06 AM - 10 AM rate: <strong style={{ color: 'var(--primary)' }}>{formatINR(preview)}</strong>/hour ({formatINR(Math.round(preview / 6))}/player)</span>
         {saved && <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary)', fontSize: '13px', fontWeight: 600 }}><CheckCircle2 size={15} /> Saved</span>}
         {error && <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#dc2626', fontSize: '13px' }}><AlertCircle size={15} /> {error}</span>}
       </div>

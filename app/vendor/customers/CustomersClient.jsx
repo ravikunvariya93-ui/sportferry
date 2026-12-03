@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatBookingDate } from '@/lib/ist';
-import { formatINR } from '@/lib/format';
+import { formatINR, initialsOf } from '@/lib/format';
 import Link from 'next/link';
 import { Users, Download, Search } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
@@ -43,7 +43,7 @@ export default function CustomersClient({ customers }) {
               key: 'name', label: 'Customer',
               render: c => (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>{c.name?.charAt(0)?.toUpperCase() || '?'}</div>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>{initialsOf(c.name, '?')}</div>
                   <Link href={`/profile/${c.id}`} style={{ color: 'inherit', textDecoration: 'none', fontWeight: 600 }}>{c.name}</Link>
                 </div>
               ),

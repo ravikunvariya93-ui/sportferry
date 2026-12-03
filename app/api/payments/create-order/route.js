@@ -6,7 +6,7 @@ import User from '@/models/User';
 import { auth } from '@/lib/auth';
 import crypto from 'crypto';
 import { getISTDayRange, istTodayISO, parseBookableSlot, isSlotPast, isValidDateISO } from '@/lib/ist';
-import { cleanupExpiredPayments } from '@/lib/booking-utils';
+
 import { runBookingTransaction, lockSlot, slotLockKey, BookingError } from '@/lib/bookingTransactions';
 import { allocateBooking, turfCountOf, blockReason } from '@/lib/capacity';
 import { COMMISSION_PERCENT, CURRENCY_CODE } from '@/lib/constants';
@@ -152,7 +152,7 @@ export async function POST(request) {
     let createdBookings;
     try {
       createdBookings = await runBookingTransaction(async (session) => {
-        await cleanupExpiredPayments(session);
+
 
         // Lock every slot this order touches, in a stable order so two
         // multi-slot orders can never deadlock on each other.

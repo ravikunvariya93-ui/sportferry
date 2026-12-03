@@ -2,13 +2,22 @@
 
 import React, { useState } from 'react';
 import { apiFetch, apiErrorMessage } from '@/lib/clientApi';
+import PhoneInput from '@/components/ui/PhoneInput';
+import { normalizePhone } from '@/lib/phone';
 import { useRouter } from 'next/navigation';
 import {
   Check, Plus, Trash2, Upload, AlertCircle, MapPin, Building2, Image as ImageIcon,
 } from 'lucide-react';
-import { SPORT_TYPES, AMENITIES } from '@/lib/constants';
+import { SPORT_TYPES, AMENITIES, PRICE_BANDS } from '@/lib/constants';
+import { INDIA_STATES } from '@/lib/indiaCities';
+import LocationPicker from '@/components/LocationPicker/LocationPicker';
+import PricingFields from '@/components/PricingFields/PricingFields';
+import { normalizeCoords } from '@/lib/geo';
+import { formatINR } from '@/lib/format';
 
 const STEPS = ['Account', 'Venue & Turfs', 'Amenities', 'Documents', 'Review'];
+
+const CITY_OPTIONS = [...new Set(INDIA_STATES.flatMap(s => s.cities))].sort((a, b) => a.localeCompare(b));
 
 const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.4px' };
 const fieldStyle = { width: '100%', padding: '12px', background: 'var(--secondary)', border: '1px solid var(--glass-border)', borderRadius: '10px', color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '14px' };
@@ -25,8 +34,8 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
 
   const [mobile, setMobile] = useState(initialPhone || '');
   const [venue, setVenue] = useState(initial?.venue || {
-    name: '', city: '', area: '', address: '', sportTypes: [], amenities: [], images: [],
-    discountPercent: 0, pricing: { weekday: '', weekend: '', peak: '' }, documents: {},
+    name: '', city: '', area: '', address: '', location: null, sportTypes: [], amenities: [], images: [],
+    discountPercent: 0, pricing: { weekdayBands: {}, weekendBands: {} }, documents: {},
   });
   const [turfs, setTurfs] = useState(initial?.turfs?.length ? initial.turfs : [emptyTurf()]);
   const [bank, setBank] = useState(initialBank || { accountHolderName: '', bankName: '', accountNumber: '', ifsc: '' });
@@ -70,7 +79,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
     if (step === 0) {
       // Save the mobile number for the venue contact details.
       if (mobile.trim()) {
-        await apiFetch('/api/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: mobile.trim() }) }).catch(() => {});
+        await apiFetch('/api/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: normalizePhone(mobile) }) }).catch(() => {});
       }
       setStep(1); return;
     }
@@ -78,11 +87,16 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
       if (!venue.name.trim() || !venue.city.trim() || !venue.area.trim() || !venue.address.trim()) { setError('Fill in venue name, city, area and address.'); return; }
       if (!venue.sportTypes.length) { setError('Select at least one sport.'); return; }
       if (!turfs.length || turfs.some(t => !t.name.trim())) { setError('Every turf needs a name.'); return; }
+      // Pricing lives on this step — validate it here, not on the documents step.
+      if (!Number(venue.pricing.weekdayBands?.[PRICE_BANDS[0].id])) { setError('Enter a weekday 06 AM - 10 AM rate.'); return; }
       setStep(2); return;
     }
     if (step === 2) { setStep(3); return; }
     if (step === 3) {
-      if (!Number(venue.pricing.weekday) && !Number(venue.pricing.weekend)) { setError('Enter at least a weekday price.'); return; }
+      // The two starred documents are actually required; previously the wizard
+      // advanced with nothing uploaded, leaving admins unable to verify.
+      if (!venue.documents?.businessIdProof) { setError('Upload your business / owner ID proof to continue.'); return; }
+      if (!venue.documents?.venueProof) { setError('Upload a proof of the venue to continue.'); return; }
       setStep(4); return;
     }
   };
@@ -134,7 +148,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
             </div>
             <div>
               <label style={labelStyle}>Mobile Number</label>
-              <input style={fieldStyle} value={mobile} onChange={e => setMobile(e.target.value)} placeholder="+91 98765 43210" inputMode="tel" />
+              <PhoneInput value={mobile} onChange={setMobile} inputStyle={fieldStyle} selectStyle={{ ...fieldStyle, width: 118 }} />
             </div>
           </div>
         )}
@@ -144,10 +158,33 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
             <h2 style={{ fontSize: '18px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}><Building2 size={18} color="var(--primary)" /> Venue &amp; Turfs</h2>
             <div><label style={labelStyle}>Venue / Business Name *</label><input style={fieldStyle} value={venue.name} onChange={e => setV({ name: e.target.value })} maxLength={60} /></div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div><label style={labelStyle}>City *</label><input style={fieldStyle} value={venue.city} onChange={e => setV({ city: e.target.value })} /></div>
+              <div>
+                <label style={labelStyle}>City *</label>
+                <select style={{ ...fieldStyle, cursor: 'pointer' }} value={venue.city} onChange={e => setV({ city: e.target.value })} required>
+                  <option value="">Select a city</option>
+                  {venue.city && !CITY_OPTIONS.includes(venue.city) && <option value={venue.city}>{venue.city}</option>}
+                  {INDIA_STATES.map(group => (
+                    <optgroup key={group.state} label={group.state}>
+                      {group.cities.map(city => <option key={`${group.state}-${city}`} value={city}>{city}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
               <div><label style={labelStyle}>Area / Locality *</label><input style={fieldStyle} value={venue.area} onChange={e => setV({ area: e.target.value })} /></div>
             </div>
-            <div><label style={labelStyle}>Complete Address *</label><input style={fieldStyle} value={venue.address} onChange={e => setV({ address: e.target.value })} /></div>
+            <div>
+              <label style={labelStyle}>Complete Address *</label>
+              <input style={fieldStyle} value={venue.address} onChange={e => setV({ address: e.target.value })} />
+              <div style={{ marginTop: '10px' }}>
+                <LocationPicker
+                  label="Pin on map (optional)"
+                  value={venue.location || null}
+                  onChange={(location) => setV({ location: normalizeCoords(location?.lat, location?.lng) })}
+                  hint={[venue.address, venue.area, venue.city].filter(Boolean).join(', ')}
+                  inputStyle={fieldStyle}
+                />
+              </div>
+            </div>
 
             <div>
               <label style={labelStyle}>Sports Offered *</label>
@@ -206,12 +243,8 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
             </div>
 
             <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: '16px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Pricing (₹ per 6 players / hour) *</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-                <div><label style={labelStyle}>Weekday</label><input style={fieldStyle} inputMode="numeric" value={venue.pricing.weekday} onChange={e => setPricing({ weekday: e.target.value })} placeholder="1500" /></div>
-                <div><label style={labelStyle}>Weekend</label><input style={fieldStyle} inputMode="numeric" value={venue.pricing.weekend} onChange={e => setPricing({ weekend: e.target.value })} placeholder="1800" /></div>
-                <div><label style={labelStyle}>Peak (5–11 PM)</label><input style={fieldStyle} inputMode="numeric" value={venue.pricing.peak} onChange={e => setPricing({ peak: e.target.value })} placeholder="optional" /></div>
-              </div>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Pricing (₹ per hour) *</h3>
+              <PricingFields value={venue.pricing} onChange={setPricing} fieldStyle={fieldStyle} labelStyle={labelStyle} required />
             </div>
           </div>
         )}
@@ -271,7 +304,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
               <div><span style={{ color: 'var(--muted)' }}>Sports</span><div style={{ fontWeight: 600 }}>{venue.sportTypes.join(', ')}</div></div>
               <div><span style={{ color: 'var(--muted)' }}>Turfs</span><div style={{ fontWeight: 600 }}>{turfs.length}</div></div>
               <div><span style={{ color: 'var(--muted)' }}>Amenities</span><div style={{ fontWeight: 600 }}>{venue.amenities.join(', ') || '—'}</div></div>
-              <div><span style={{ color: 'var(--muted)' }}>Pricing</span><div style={{ fontWeight: 600 }}>₹{venue.pricing.weekday || '—'}/6 players/hr (weekday)</div></div>
+              <div><span style={{ color: 'var(--muted)' }}>Pricing</span><div style={{ fontWeight: 600 }}>{venue.pricing.weekdayBands?.[PRICE_BANDS[0].id] ? formatINR(venue.pricing.weekdayBands[PRICE_BANDS[0].id]) : '—'}/hr (weekday, 06 AM - 10 AM)</div></div>
             </div>
             <p style={{ fontSize: '12.5px', color: 'var(--muted)' }}>Submitting sends your venue for admin approval. You can edit it later.</p>
           </div>

@@ -5,8 +5,8 @@ import { apiError, forbidden, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { executeRefund } from '@/lib/refunds';
+import { refundFieldsAfterAttempt } from '@/lib/refundQueue';
 import { bookingRef } from '@/lib/bookingRef';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { recordAudit } from '@/lib/auditLog';
 
 /**
@@ -28,7 +28,6 @@ export async function GET(request) {
 
     const format = new URL(request.url).searchParams.get('format');
     await dbConnect();
-    await releaseExpiredPendingBookings();
 
     // Only cancellations that actually owe money belong in a refund queue.
     // Offline walk-ins and no-refund-tier cancellations have refundAmount 0 and
@@ -58,12 +57,15 @@ export async function GET(request) {
       refundStatus: b.refundStatus || 'NONE',
       status: refundQueueStatus(b.refundStatus),
       paymentId: b.paymentId || '',
+      refundError: b.refundError || '',
+      refundAttempts: b.refundAttempts || 0,
+      refundNextAttemptAt: b.refundNextAttemptAt || null,
     }));
 
     if (format === 'csv') {
       const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const lines = ['Booking ID,Player,Venue,Turf,Type,Amount,Refund Amount,Method,Reason,Status',
-        ...rows.map(r => [r.ref, r.userName, r.venueName, r.turf, r.classification, r.amount, r.refundAmount, r.method, r.reason, r.status].map(cell).join(','))];
+      const lines = ['Booking ID,Player,Venue,Turf,Type,Amount,Refund Amount,Method,Reason,Status,Error,Attempts,Next Attempt',
+        ...rows.map(r => [r.ref, r.userName, r.venueName, r.turf, r.classification, r.amount, r.refundAmount, r.method, r.reason, r.status, r.refundError, r.refundAttempts, r.refundNextAttemptAt || ''].map(cell).join(','))];
       return new NextResponse(lines.join('\n'), {
         status: 200,
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="refund-report.csv"' },
@@ -75,6 +77,8 @@ export async function GET(request) {
       cancelledBookings: rows.length,
       processed: rows.filter(r => r.status === 'COMPLETED').reduce((s, r) => s + r.refundAmount, 0),
       pendingCount: rows.filter(r => r.status === 'PENDING').length,
+      failedAmount: rows.filter(r => r.status === 'FAILED').reduce((s, r) => s + r.refundAmount, 0),
+      failedCount: rows.filter(r => r.status === 'FAILED').length,
     };
     const counts = {
       ALL: rows.length,
@@ -123,9 +127,10 @@ export async function POST(request) {
       if (!claimed) { skipped += 1; continue; }
 
       const result = await executeRefund(claimed, claimed.refundAmount);
-      const update = { refundStatus: result.status };
-      if (result.refundId) update.refundId = result.refundId;
-      await Booking.updateOne({ _id: id }, { $set: update });
+      await Booking.updateOne(
+        { _id: id },
+        { $set: refundFieldsAfterAttempt(result, claimed.refundAttempts || 0) }
+      );
 
       if (result.status === 'COMPLETED') completed += 1;
       else if (result.status === 'FAILED') failed += 1;

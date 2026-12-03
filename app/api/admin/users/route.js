@@ -191,6 +191,11 @@ export async function DELETE(request) {
 
     await dbConnect();
 
+    // An unpaid checkout hold is not a real booking: it disappears on its own
+    // after 15 minutes. Clear expired holds first so a stale hold cannot block
+    // a legitimate user deletion (local/dev has no Vercel cron to do it).
+    await (await import('@/lib/booking-utils')).cleanupExpiredPayments();
+
     // Deleting the account would orphan its bookings (and any venue it owns),
     // leaving rows that point at a missing user — admin lists then render them
     // as "Walk-in" and payouts silently lose the owner. Refuse and explain,
@@ -203,7 +208,7 @@ export async function DELETE(request) {
       return conflict(`This account owns ${venues} venue(s). Transfer or delete them before deleting the user.`);
     }
     if (bookings > 0) {
-      return conflict(`This account has ${bookings} booking(s) on record. Block the user instead, or clear the bookings first.`);
+      return conflict(`This account has ${bookings} booking(s) on record. Deleting it would orphan them; block the user instead.`);
     }
 
     const user = await User.findByIdAndDelete(userId);

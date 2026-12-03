@@ -6,16 +6,13 @@ import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/clientApi';
 import { ArrowLeft, AlertCircle, CheckCircle2, Lock, LayoutGrid, RotateCcw } from 'lucide-react';
 import { SLOT_LABELS, istTodayISO, isSlotLabelPast } from '@/lib/ist';
+import { statusStyle } from '@/lib/statusStyles';
+import { titleCase } from '@/lib/format';
 import { slotCapacityFor, turfCountOf, allocateBooking, existingFromSlotStats } from '@/lib/capacity';
 import styles from './OfflineBookingClient.module.css';
 
 const TIME_SLOTS = SLOT_LABELS;
 const CLASS_CHOICES = { SOLO: [1, 2], TEAM: [3, 4, 5, 6], GROUP: [12] };
-const STATUS_STYLES = {
-  CONFIRMED: { bg: 'rgba(22,163,74,0.1)', color: '#16a34a', label: 'Confirmed' },
-  PENDING: { bg: 'rgba(251,191,36,0.1)', color: '#d97706', label: 'Pending' },
-  CANCELLED: { bg: 'rgba(239,68,68,0.1)', color: '#dc2626', label: 'Cancelled' },
-};
 const DEFAULT_PLAYERS = { SOLO: 1, TEAM: 6, GROUP: 12 };
 
 const labelStyle = {
@@ -276,7 +273,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
                       flex: 1, padding: '11px 6px', borderRadius: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit',
                       background: active ? 'var(--primary)' : 'var(--secondary)', color: active ? 'white' : 'var(--foreground)',
                       border: active ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                    }}>{type[0] + type.slice(1).toLowerCase()}</button>
+                    }}>{titleCase(type)}</button>
                   );
                 })}
               </div>
@@ -389,7 +386,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
         ) : (
           <div className={styles.historyList}>
             {offlineBookings.map(b => {
-              const status = STATUS_STYLES[b.status] || STATUS_STYLES.PENDING;
+              const status = statusStyle(b.status);
               return (
                 <Link key={b.id} href={`/vendor/bookings/${b.id}`} className={styles.historyRow}>
                   <span className={styles.customer}>

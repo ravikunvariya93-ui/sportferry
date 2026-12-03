@@ -11,7 +11,7 @@ import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, bui
 import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason } from '@/lib/capacity';
 import { hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
 import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
-import { formatINR } from '@/lib/format';
+import { formatINR, initialsOf, titleCase } from '@/lib/format';
 
 // A roster item covers as many seats as it has players — a team of 3 fills
 // three seats of its side, not one.
@@ -34,7 +34,7 @@ export default function VenueDetailClient({ venue }) {
   const slotCapacity = slotCapacityFor(venue.numberOfTurfs);
   const turfCount = Math.max(1, Number(venue.numberOfTurfs) || 1);
   const { finalPrice: price, basePrice, discountPct: discount } = displayPriceFor(venue, istTodayISO());
-  // The server charges the rate for the actual date+slot (peak > weekend >
+  // The server charges the rate for the actual date+slot (6–10 AM > weekend >
   // weekday). Keep the preview on the same function so it cannot drift.
   // The vendor's hourly rate is for one full 6-player side; the charge is
   // pro-rated by the booking's player count (₹1200 → ₹200/player).
@@ -80,6 +80,31 @@ export default function VenueDetailClient({ venue }) {
   const [bookingId, setBookingId] = useState(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [activeImg, setActiveImg] = useState(0); // gallery hero index
+
+  // "Sign In to Book" stashes the current selections so the auth flow can
+  // bring the player straight back to the booking/payment panel.
+  const draftKey = `sportferry:booking:${String(venue._id)}`;
+  useEffect(() => {
+    if (searchParams.get('restore') !== '1') return;
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved) && saved.length) {
+          setBookingForms(saved.map(f => ({
+            key: Math.random().toString(36).slice(2),
+            selectedDate: /^\d{4}-\d{2}-\d{2}$/.test(f.selectedDate) ? f.selectedDate : initialDate,
+            selectedSlot: f.selectedSlot || null,
+            classification: f.classification || 'SOLO',
+            playersCount: Math.max(1, Number(f.playersCount) || 1),
+            preferredTeam: f.preferredTeam || 'team1',
+          })));
+        }
+        sessionStorage.removeItem(draftKey);
+      }
+    } catch { /* a bad draft must never block the page */ }
+    router.replace(`/venue/${venue._id}`);
+  }, [searchParams, router, draftKey, initialDate, venue._id]);
 
   const updateForm = (key, patch) => {
     setBookingForms(prev => prev.map(f => f.key === key ? { ...f, ...patch } : f));
@@ -145,7 +170,12 @@ export default function VenueDetailClient({ venue }) {
 
   /* ── Payment flow (multi-date + multi-slot) ── */
   const handleBook = async () => {
-    if (!session) { router.push('/login'); return; }
+    if (!session) {
+      sessionStorage.setItem(draftKey, JSON.stringify(bookingForms));
+      const returnTo = `/venue/${venue._id}?restore=1`;
+      router.push(`/login?callbackUrl=${encodeURIComponent(returnTo)}`);
+      return;
+    }
     if (!allCells.length) { setBookingState('error'); setBookingMessage('Select at least one date and slot.'); return; }
     setBookingState('loading');
     try {
@@ -299,7 +329,7 @@ export default function VenueDetailClient({ venue }) {
                     if (!p.userId) {
                       return (
                         <div key={i} title={p.name} style={seatStyle}>
-                          {(p.name || 'B').charAt(0).toUpperCase()}
+                          {initialsOf(p.name, 'B')}
                         </div>
                       );
                     }
@@ -307,7 +337,7 @@ export default function VenueDetailClient({ venue }) {
                       <Link key={i} href={`/profile/${p.userId}`} title={p.name}
                         onClick={(e) => e.stopPropagation()}
                         style={seatStyle}>
-                        {(p.name || 'M').charAt(0).toUpperCase()}
+                        {initialsOf(p.name, 'M')}
                       </Link>
                     );
                   }
@@ -427,7 +457,7 @@ export default function VenueDetailClient({ venue }) {
               <div style={{ padding: '16px', background: 'var(--background)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', marginBottom: '6px', fontSize: '14px' }}><IndianRupee size={16} color="var(--primary)" /> Price</div>
                 <div style={{ color: 'var(--muted)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span>{formatINR(price)} per 6 players / hour</span>
+                  <span>{formatINR(price)} per hour</span>
                   {discount > 0 && (
                     <>
                       <span style={{ textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>
@@ -593,7 +623,7 @@ export default function VenueDetailClient({ venue }) {
                             opacity: groupDisabled ? 0.3 : 1
                           }}
                           title={groupDisabled ? "Group booking only available for completely empty slots" : ""}
-                        >{t.charAt(0)+t.slice(1).toLowerCase()}</button>
+                        >{titleCase(t)}</button>
                       );
                     })}
                   </div>

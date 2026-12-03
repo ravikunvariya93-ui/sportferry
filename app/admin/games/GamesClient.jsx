@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatDayMonth } from '@/lib/format';
-import { Gamepad2, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+import { adminBadgeClass } from '@/lib/statusStyles';
+import { Gamepad2, RefreshCw, XCircle } from 'lucide-react';
 import styles from '../admin.module.css';
 
 const TABS = [
@@ -11,8 +12,6 @@ const TABS = [
   { key: 'FILLING', label: 'Filling' },
   { key: 'CONFIRMED', label: 'Confirmed' },
 ];
-
-const BADGE = { CONFIRMED: styles.badgeConfirmed, FILLING: styles.badgePending };
 
 export default function GamesClient() {
   const [games, setGames] = useState([]);
@@ -122,12 +121,9 @@ export default function GamesClient() {
                     <td style={{ fontSize: '12px' }}>{(g.classifications || []).join(', ')}</td>
                     <td style={{ fontWeight: 600 }}>{g.players}/{g.capacity}</td>
                     <td>{g.spotsLeft}</td>
-                    <td><span className={`${styles.badge} ${BADGE[g.status] || styles.badgeUser}`}>{g.status}</span></td>
+                    <td><span className={`${styles.badge} ${adminBadgeClass(g.status, styles)}`}>{g.status}</span></td>
                     <td>
                       <div style={{ display: 'flex', gap: '6px' }}>
-                        {g.status !== 'CONFIRMED' && (
-                          <button className={`${styles.iconBtn} ${styles.btnSuccess}`} disabled={busy === g.key + 'CONFIRM'} onClick={() => act(g, 'CONFIRM')} title="Force confirm"><CheckCircle2 size={14} /></button>
-                        )}
                         <button className={`${styles.iconBtn} ${styles.btnDanger}`} disabled={busy === g.key + 'CANCEL'} onClick={() => act(g, 'CANCEL')} title="Cancel game"><XCircle size={14} /></button>
                       </div>
                     </td>

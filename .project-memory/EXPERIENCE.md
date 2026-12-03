@@ -12,7 +12,7 @@
 - Google sign-in **auto-creates** users with `username = email` and empty password; credentials login requires `password` field to exist (OAuth users can't password-login).
 - Admin/Vendor users hitting `/` get redirected by middleware — so a "broken homepage" report from an admin is often just the role redirect.
 - Offline bookings (`bookingType: OFFLINE`) skip user/payment fields — any query assuming `user` or `totalAmount > 0` will misbehave.
-- Availability/popularity endpoints run `cleanupExpiredPayments` as a side effect — reads mutate data (expired holds vanish mid-read). Expected, not a bug.
+- Availability/popularity and other PENDING read paths run cleanup as a side effect — reads mutate data (expired holds vanish; stale PENDING becomes CANCELLED with a refund). Expected, not a bug; there is no cron.
 - `Venue.sportTypes` enum = `['Box Cricket']` only — seeding venues with any other sport fails validation.
 
 ## Git history lessons

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
+import { formatINR, initialsOf } from '@/lib/format';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -16,13 +18,6 @@ const TABS = [
   { key: 'COMPLETED', label: 'Completed' },
   { key: 'CANCELLED', label: 'Cancelled' },
 ];
-
-const STATUS_BADGE = {
-  CONFIRMED: styles.badgeConfirmed,
-  PENDING: styles.badgePending,
-  CANCELLED: styles.badgeCancelled,
-  PAYMENT_PENDING: styles.badgePaymentPending,
-};
 
 export default function BookingsClient() {
   const searchParams = useSearchParams();
@@ -172,7 +167,7 @@ export default function BookingsClient() {
                         <td style={{ fontWeight: 600, color: 'var(--admin-text-main)', fontFamily: 'monospace' }}>{b.ref}</td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div className={styles.userAvatar}>{b.userName?.charAt(0)?.toUpperCase() || '?'}</div>
+                            <div className={styles.userAvatar}>{initialsOf(b.userName, '?')}</div>
                             <div>
                               {b.userId ? (
                                 <Link href={`/admin/users/${b.userId}`} style={{ fontWeight: 600, color: 'var(--admin-text-main)', fontSize: '13px', textDecoration: 'none' }}>{b.userName}</Link>
@@ -192,8 +187,8 @@ export default function BookingsClient() {
                         <td style={{ fontSize: '12px' }}>T{b.turf}</td>
                         <td style={{ fontSize: '12px' }}>{b.sport || '—'}</td>
                         <td style={{ fontSize: '12px' }}>{b.playersCount} {b.classification}</td>
-                        <td style={{ fontWeight: 700, color: 'var(--admin-text-main)', fontSize: '13px' }}>₹{b.amount}</td>
-                        <td><span className={`${styles.badge} ${STATUS_BADGE[b.status] || styles.badgeUser}`}>{b.status}</span></td>
+                        <td style={{ fontWeight: 700, color: 'var(--admin-text-main)', fontSize: '13px' }}>{formatINR(b.amount)}</td>
+                        <td><span className={`${styles.badge} ${adminBadgeClass(b.status, styles)}`}>{b.status}</span></td>
                         <td>
                           {isCancelled && b.cancelledBy ? (
                             <div style={{ fontSize: '11px', minWidth: '140px' }}>
@@ -203,9 +198,9 @@ export default function BookingsClient() {
                               {b.refundAmount > 0 && (
                                 <div style={{ color: b.refundStatus === 'COMPLETED' ? '#22c55e' : b.refundStatus === 'FAILED' ? '#f87171' : '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                   <ShieldCheck size={10} />
-                                  {b.refundStatus === 'COMPLETED' && `₹${b.refundAmount} refunded`}
-                                  {b.refundStatus === 'FAILED' && `₹${b.refundAmount} refund FAILED`}
-                                  {(b.refundStatus === 'PENDING' || b.refundStatus === 'NONE') && `₹${b.refundAmount} refund pending`}
+                                  {b.refundStatus === 'COMPLETED' && `${formatINR(b.refundAmount)} refunded`}
+                                  {b.refundStatus === 'FAILED' && `${formatINR(b.refundAmount)} refund FAILED`}
+                                  {(b.refundStatus === 'PENDING' || b.refundStatus === 'NONE') && `${formatINR(b.refundAmount)} refund pending`}
                                 </div>
                               )}
                             </div>

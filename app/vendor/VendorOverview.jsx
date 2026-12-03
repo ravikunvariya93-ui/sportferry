@@ -5,13 +5,13 @@ import { formatINR } from '@/lib/format';
 import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import {
   TrendingUp, CalendarDays, IndianRupee, Percent, Plus, Building2,
-  Wallet, Info, AlertTriangle, CheckCircle2,
+  Wallet, Info, AlertTriangle, CheckCircle2, Clock,
 } from 'lucide-react';
 import Link from 'next/link';
 
-function Kpi({ label, value, sub, Icon, color }) {
-  return (
-    <div className="glass-morphism" style={{ padding: '22px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+function Kpi({ label, value, sub, Icon, color, href }) {
+  const content = (
+    <>
       <div style={{ width: '46px', height: '46px', borderRadius: '14px', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', color, flexShrink: 0 }}>
         <Icon size={22} />
       </div>
@@ -20,8 +20,18 @@ function Kpi({ label, value, sub, Icon, color }) {
         <div style={{ fontSize: '24px', fontWeight: 800, letterSpacing: '-0.5px' }}>{value}</div>
         {sub && <div style={{ fontSize: '11.5px', color, fontWeight: 600, marginTop: '2px' }}>{sub}</div>}
       </div>
-    </div>
+    </>
   );
+  const style = { padding: '22px', display: 'flex', alignItems: 'center', gap: '16px' };
+
+  if (href) {
+    return (
+      <Link href={href} className="glass-morphism" style={{ ...style, textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}>
+        {content}
+      </Link>
+    );
+  }
+  return <div className="glass-morphism" style={style}>{content}</div>;
 }
 
 export default function VendorOverview({ kpis, earnings }) {
@@ -46,7 +56,9 @@ export default function VendorOverview({ kpis, earnings }) {
 
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px' }}>
-        <Kpi label="Total Bookings" value={kpis.totalBookings} Icon={CalendarDays} color="#38bdf8" />
+        <Kpi label="Confirmed Bookings" value={kpis.confirmedBookings} Icon={CheckCircle2} color="#22c55e" href="/vendor/bookings?status=CONFIRMED" />
+        <Kpi label="Pending Bookings" value={kpis.pendingBookings} Icon={Clock} color="#f59e0b" href="/vendor/bookings?status=PENDING" />
+        <Kpi label="Total Bookings" value={kpis.totalBookings} Icon={CalendarDays} color="#38bdf8" href="/vendor/bookings" />
         <Kpi label="Players" value={kpis.players} Icon={TrendingUp} color="#8b5cf6" />
         <Kpi label={`Net Earnings (after ${earnings.commissionPercent}%)`} value={`${formatINR(earnings.net)}`} Icon={IndianRupee} color="#10b981" />
         <Kpi label="Occupancy" value={`${kpis.occupancy}%`} Icon={Percent} color="#f59e0b" />

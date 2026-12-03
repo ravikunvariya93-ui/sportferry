@@ -6,6 +6,7 @@ import { MapPin, Clock, Users, Heart, ArrowRight } from 'lucide-react';
 import { formatSlotLabel, istHour, istTodayISO } from '@/lib/ist';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 import { displayPriceFor } from '@/lib/pricing';
+import { formatINR } from '@/lib/format';
 
 function getDaypartWord() {
   const hour = istHour();
@@ -128,9 +129,9 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>₹{finalPrice}</span>
-                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/6 players/hr</span>
-                    {finalPrice < basePrice && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>₹{basePrice}</span>}
+                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>{formatINR(finalPrice)}</span>
+                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/hour</span>
+                    {finalPrice < basePrice && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>}
                   </span>
                   <span style={{
                     fontSize: 11, fontWeight: 700, color: 'var(--primary)',

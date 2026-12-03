@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import { isActivePath } from '@/lib/navConfig';
+import { initialsOf } from '@/lib/format';
 import {
   LayoutDashboard, CalendarDays, CalendarCheck, Wallet,
   Building2, IndianRupee, Lock, Ban, Settings, ScanLine,
@@ -62,7 +63,7 @@ export default function VendorSidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const name = session?.user?.name || 'Owner';
-  const initial = name.charAt(0).toUpperCase();
+  const initial = initialsOf(name);
   const handleSignOut = () => signOut({ callbackUrl: '/' });
 
   return (

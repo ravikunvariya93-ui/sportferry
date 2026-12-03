@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { MapPin, Star, LayoutGrid, ArrowRight } from 'lucide-react';
 import { displayPriceFor } from '@/lib/pricing';
+import { formatINR } from '@/lib/format';
 import { istTodayISO } from '@/lib/ist';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 
@@ -66,9 +67,9 @@ function FeaturedCard({ venue }) {
             <LayoutGrid size={13} style={{ color: 'var(--primary)' }} /> {venue.numberOfTurfs || 1} turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}
           </span>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
-            <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>₹{finalPrice}</span>
-            <span style={{ fontSize: 11, color: 'var(--muted)' }}>/6 players/hr</span>
-            {discount > 0 && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>₹{basePrice}</span>}
+            <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>{formatINR(finalPrice)}</span>
+            <span style={{ fontSize: 11, color: 'var(--muted)' }}>/hour</span>
+            {discount > 0 && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>}
           </span>
         </div>
 

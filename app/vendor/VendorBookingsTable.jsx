@@ -1,18 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
-import { ShieldCheck, AlertTriangle, ArrowDownCircle, Search, X } from 'lucide-react';
+import { statusStyle } from '@/lib/statusStyles';
+import { ArrowDownCircle, Search, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
-const STATUS_STYLES = {
-  CONFIRMED: { bg: 'rgba(22,163,74,0.1)', color: '#16a34a', label: 'Confirmed' },
-  PENDING:   { bg: 'rgba(251,191,36,0.1)', color: '#d97706', label: 'Pending' },
-  CANCELLED: { bg: 'rgba(239,68,68,0.1)',  color: '#dc2626', label: 'Cancelled' },
-  PAYMENT_PENDING: { bg: 'rgba(59,130,246,0.1)', color: '#3b82f6', label: 'Payment Pending' },
-};
 
 const STATUS_TABS = [
   { key: 'ALL', label: 'All' },
@@ -49,24 +43,17 @@ const controlStyle = {
 const filterLabelStyle = { display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--muted)', marginBottom: '5px', textTransform: 'uppercase', letterSpacing: '0.4px' };
 
 export default function VendorBookingsTable({ bookings, title = 'All Bookings' }) {
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const statusParam = searchParams.get('status');
   const [localBookings, setLocalBookings] = useState(bookings);
-  const [loadingId, setLoadingId] = useState(null);
-  const [errorId, setErrorId] = useState(null);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-
-  const actionControllerRef = React.useRef(null);
+  const [filters, setFilters] = useState(() => ({
+    ...EMPTY_FILTERS,
+    status: STATUS_TABS.some(tab => tab.key === statusParam) ? statusParam : 'ALL',
+  }));
 
   React.useEffect(() => {
     setLocalBookings(bookings);
   }, [bookings]);
-
-  React.useEffect(() => {
-    return () => {
-      if (actionControllerRef.current) actionControllerRef.current.abort();
-    };
-  }, []);
 
   const venues = useMemo(() => {
     const map = new Map();
@@ -85,38 +72,6 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
   const filteredBookings = useMemo(() => filterVendorBookings(localBookings, filters), [localBookings, filters]);
   const hasFilters = Boolean(filters.status !== 'ALL' || filters.venueId || filters.bookingType || filters.classification || filters.dateFrom || filters.dateTo || filters.search);
   const updateFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
-
-  const handleApprove = async (bookingId) => {
-    if (actionControllerRef.current) actionControllerRef.current.abort();
-    actionControllerRef.current = new AbortController();
-    const signal = actionControllerRef.current.signal;
-
-    setLoadingId(bookingId);
-    setErrorId(null);
-    setErrorMsg('');
-    try {
-      const res = await apiFetch(`/api/bookings/${bookingId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'CONFIRMED' }),
-        signal,
-      });
-      if (res.ok) {
-        setLocalBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'CONFIRMED' } : b));
-        router.refresh();
-      } else {
-        setErrorId(bookingId);
-        const d = await res.json();
-        setErrorMsg(d.message || 'Failed to approve.');
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-      setErrorId(bookingId);
-      setErrorMsg('Network error.');
-    } finally {
-      setLoadingId(null);
-    }
-  };
 
   return (
     <section className="glass-morphism" style={{ padding: '24px' }}>
@@ -212,16 +167,14 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--glass-border)' }}>
-                {['Customer', 'Venue', 'Date', 'Slot', 'Amount', 'Type', 'Status', 'Action'].map(h => (
+                {['Customer', 'Venue', 'Date', 'Slot', 'Amount', 'Type', 'Status'].map(h => (
                   <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filteredBookings.map(b => {
-                const statusStyle = STATUS_STYLES[b.status] || STATUS_STYLES.PENDING;
-                const isLoading = loadingId === b.id;
-                const hasError = errorId === b.id;
+                const status = statusStyle(b.status);
                 const isCancelled = b.status === 'CANCELLED';
                 return (
                   <tr key={b.id} style={{ borderBottom: '1px solid var(--glass-border)' }}>
@@ -257,8 +210,8 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
                     <td style={{ padding: '12px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ padding: '4px 10px', borderRadius: '100px', fontSize: '12px', fontWeight: '600', background: statusStyle.bg, color: statusStyle.color }}>
-                            {statusStyle.label}
+                          <span style={{ padding: '4px 10px', borderRadius: '100px', fontSize: '12px', fontWeight: '600', background: status.bg, color: status.color }}>
+                            {status.label}
                           </span>
                           {b.bookingType === 'OFFLINE' && (
                             <span style={{ fontSize: '10px', color: 'var(--muted)', background: 'var(--secondary)', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--glass-border)' }}>OFFLINE</span>
@@ -280,24 +233,6 @@ export default function VendorBookingsTable({ bookings, title = 'All Bookings' }
                           </div>
                         )}
                       </div>
-                    </td>
-                    <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {b.status === 'PENDING' && (
-                          <button
-                            onClick={() => handleApprove(b.id)}
-                            disabled={isLoading}
-                            style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '5px 12px', borderRadius: '8px', border: 'none', background: 'var(--primary)', color: 'white', fontSize: '12px', cursor: 'pointer', fontFamily: 'inherit', fontWeight: '600' }}
-                          >
-                            {isLoading ? '...' : <><ShieldCheck size={14} /> Approve</>}
-                          </button>
-                        )}
-                      </div>
-                      {hasError && errorId === b.id && (
-                        <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <AlertTriangle size={12} /> {errorMsg}
-                        </div>
-                      )}
                     </td>
                   </tr>
                 );

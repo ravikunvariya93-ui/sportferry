@@ -8,6 +8,7 @@ import { getISTDayRange, istTodayISO } from '@/lib/ist';
 import { blocksForDate } from '@/lib/blockedSlots';
 import { loadTurfs } from '@/lib/turfs';
 import { buildDayGrid } from '@/lib/calendarData';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export async function GET(request) {
   try {
@@ -21,6 +22,8 @@ export async function GET(request) {
     }
 
     await dbConnect();
+
+    await releaseExpiredPendingBookings();
 
     // Admins see every venue, including those still pending or suspended.
     const venues = await Venue.find({}).select('name city area numberOfTurfs').sort({ name: 1 }).lean();

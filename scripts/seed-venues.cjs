@@ -10,6 +10,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const IMG = 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&q=80&w=1200';
+const BAND_IDS = ['06-10', '10-14', '14-18', '18-22', '22-02', '02-06'];
 const OWNER_EMAIL = 'vendor@sportferry.test';
 const OWNER_PASS = 'Vendor@12345';
 
@@ -68,7 +69,10 @@ const BHAVNAGAR = [
     area: v.area,
     address: `${v.area}, ${v.city}`,
     pricePerHour: v.price,
-    pricing: { weekday: v.price, weekend: Math.round(v.price * 1.15), peak: Math.round(v.price * 1.25) },
+    pricing: {
+      weekdayBands: Object.fromEntries(BAND_IDS.map(id => [id, v.price])),
+      weekendBands: Object.fromEntries(BAND_IDS.map(id => [id, Math.round(v.price * 1.15)])),
+    },
     numberOfTurfs: v.turfs,
     images: [IMG],
     amenities: ['Floodlights', 'Parking', 'Drinking Water', 'Restroom'],

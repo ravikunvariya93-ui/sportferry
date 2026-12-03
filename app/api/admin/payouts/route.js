@@ -7,8 +7,7 @@ import User from '@/models/User';
 import Withdrawal from '@/models/Withdrawal';
 import PayoutBatch from '@/models/PayoutBatch';
 import { COMMISSION_PERCENT } from '@/lib/constants';
-import { computeVendorPayables, settledAmountForVendor } from '@/lib/payouts';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+import { payablesFromAggregates, settledAmountForVendor } from '@/lib/payouts';
 import { runBookingTransaction, lockVendorSettlement, BookingError } from '@/lib/bookingTransactions';
 import { recordAudit } from '@/lib/auditLog';
 
@@ -16,11 +15,27 @@ import { recordAudit } from '@/lib/auditLog';
 async function pendingPayables(session) {
   const withSession = (query) => (session ? query.session(session) : query);
 
-  const bookings = await withSession(
-    Booking.find({ status: 'CONFIRMED', bookingType: 'ONLINE' })
-      .populate('venue', 'name owner')
-      .select('venue totalAmount commissionAmount commissionPercent')
-  ).lean();
+  // Group in MongoDB: one row per owner instead of every booking in memory.
+  // commissionAmount is snapshotted per booking, so summing it here keeps
+  // history fixed when the platform rate changes.
+  const bookings = await withSession(Booking.aggregate([
+    { $match: { status: 'CONFIRMED', bookingType: 'ONLINE' } },
+    { $lookup: { from: 'venues', localField: 'venue', foreignField: '_id', as: 'v' } },
+    { $unwind: '$v' },
+    { $group: {
+      _id: '$v.owner',
+      bookings: { $sum: 1 },
+      gross: { $sum: { $ifNull: ['$totalAmount', 0] } },
+      commission: { $sum: { $ifNull: [
+        '$commissionAmount',
+        { $multiply: [{ $ifNull: ['$totalAmount', 0] }, { $divide: [{ $ifNull: ['$commissionPercent', COMMISSION_PERCENT] }, 100] }] },
+      ] } },
+      venueName: { $first: '$v.name' },
+    } },
+    { $project: {
+      _id: 0, vendorId: '$_id', bookings: 1, gross: 1, commission: 1, venueName: 1,
+    } },
+  ]));
 
   const [batches, withdrawals, users] = await Promise.all([
     withSession(PayoutBatch.find({}).select('vendor net settledAmount status')).lean(),
@@ -44,23 +59,14 @@ async function pendingPayables(session) {
   const userMap = {};
   users.forEach(u => { userMap[u._id.toString()] = u; });
 
-  const rows = computeVendorPayables({
-    bookings: bookings.map(b => ({
-      vendorId: b.venue?.owner ? String(b.venue.owner) : null,
-      totalAmount: b.totalAmount,
-      commissionAmount: b.commissionAmount,
-      commissionPercent: b.commissionPercent,
-    })),
-    settledByVendor,
-    commissionPercent: COMMISSION_PERCENT,
-  }).map(r => {
+  const rows = payablesFromAggregates(bookings, settledByVendor).map(r => {
     const u = userMap[r.vendorId];
     const bank = u?.bankDetails || {};
     return {
       vendorId: r.vendorId,
       vendorName: u?.name || 'Unknown vendor',
       vendorEmail: u?.email || '',
-      venueName: bookings.find(b => b.venue?.owner && String(b.venue.owner) === r.vendorId)?.venue?.name || '',
+      venueName: r.venueName,
       bookings: r.bookings,
       gross: r.gross,
       commission: r.commission,
@@ -84,7 +90,6 @@ export async function GET(request) {
 
     const format = new URL(request.url).searchParams.get('format');
     await dbConnect();
-    await releaseExpiredPendingBookings();
 
     const [rows, batches] = await Promise.all([
       pendingPayables(),

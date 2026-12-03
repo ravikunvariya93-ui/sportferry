@@ -3,7 +3,8 @@ import { apiError, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { getISTDayRange, parseSlot, isValidDateISO } from '@/lib/ist';
-import { cleanupExpiredPayments } from '@/lib/booking-utils';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+
 
 export async function GET(request) {
   try {
@@ -16,7 +17,8 @@ export async function GET(request) {
     }
 
     await dbConnect();
-    await cleanupExpiredPayments();
+
+    await releaseExpiredPendingBookings();
 
     const { startUTC, endUTC } = getISTDayRange(date);
 

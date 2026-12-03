@@ -19,7 +19,7 @@
 | timestamps | ✓ | createdAt/updatedAt |
 
 ### venues (`models/Venue.js`)
-name (≤60, required) · owner → User (required) · **sportTypes: enum `['Box Cricket','Football','Tennis','Badminton','Basketball']`** · city, area, address (required) · pricePerHour (required, base/weekday rate) · **pricing { weekday, weekend, peak }** (per-day-type ₹/hr; peak wins during `PEAK_HOURS` 17:00–23:00 IST; `weekday` mirrors `pricePerHour`) · numberOfTurfs (≥1, **cached count of the venue's Turf docs**) · images[] (Vercel Blob URLs) · amenities[] · rating (default 0) · **documents { businessIdProof, businessProof, venueProof }** (Blob URLs) · **onboardingStatus: DRAFT/PENDING/DOCUMENTS/REVIEW/ACTIVE/SUSPENDED/REJECTED** (default ACTIVE) · timestamps.
+name (≤60, required) · owner → User (required) · **sportTypes: enum `['Box Cricket','Football','Tennis','Badminton','Basketball']`** · city, area, address (required) · pricePerHour (required, base/weekday rate) · **pricing { weekdayBands, weekendBands }** (six four-hour windows — 06–10, 10–14, 14–18, 18–22, 22–02, 02–06 — a set band rate wins for every 1-hour slot starting in it, 22–02 wraps midnight; `pricePerHour` mirrors the weekday 06–10 rate) · numberOfTurfs (≥1, **cached count of the venue's Turf docs**) · images[] (Vercel Blob URLs) · amenities[] · rating (default 0) · **documents { businessIdProof, businessProof, venueProof }** (Blob URLs) · **onboardingStatus: DRAFT/PENDING/DOCUMENTS/REVIEW/ACTIVE/SUSPENDED/REJECTED** (default ACTIVE) · timestamps.
 ⚠ No index on `city`/`area` — `/api/cities` uses `distinct('city')` (collection scan).
 
 ### turfs (`models/Turf.js`) — one row per turf/court under a venue
@@ -47,7 +47,10 @@ Records that a vendor was paid — **no bank transfer happens in-app**. `net` fo
 - `supporttickets` (`models/SupportTicket.js`): createdBy → User, venue?, subject, body, priority, status OPEN/PENDING/RESOLVED/CLOSED, replies[].
 - `platformsettings` (`models/PlatformSettings.js`): single doc — booking-rule toggles, general contact info, automation toggles. Commission is 20% in `lib/constants.js`.
 
-The legacy `staffmembers` collection may still contain old records, but the app no longer has a model, routes or UI for it (vendor "Staff & Access" was removed).
+### Venue review fields (`models/Venue.js`)
+`onboardingStatus` (`PENDING` on submit → `ACTIVE` after admin approval / `REJECTED` / `SUSPENDED`), `reviewNote` (≤300 chars, shown to the vendor when rejected) and `reviewedAt`. Set only through `PATCH /api/admin/venues`, which also writes an audit row.
+
+The legacy `staffmembers` and admin `staff` collections may still contain old records, but the app no longer has a model, routes or UI for either (staff modules removed 2026-11-30 vendor, 2026-12-02 admin).
 
 ## Transaction usage (requires **replica set**)
 `startSession()` + `startTransaction()` in:

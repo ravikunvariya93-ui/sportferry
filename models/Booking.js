@@ -126,6 +126,23 @@ const BookingSchema = new mongoose.Schema({
   refundId: {
     type: String,
   },
+  // Gateway error from the last attempt — never infer this from the status.
+  refundError: {
+    type: String,
+    maxlength: 500,
+  },
+  // Automatic retry schedule for a failed refund.
+  refundAttempts: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  refundLastAttemptAt: {
+    type: Date,
+  },
+  refundNextAttemptAt: {
+    type: Date,
+  },
   // ── Venue check-in (scanned at the gate) ──────────────────────────────
   checkedInAt: {
     type: Date,
@@ -137,6 +154,9 @@ const BookingSchema = new mongoose.Schema({
 BookingSchema.index({ venue: 1, date: 1, startTime: 1, endTime: 1, turf: 1 });
 BookingSchema.index({ user: 1, date: -1 });
 BookingSchema.index({ status: 1, date: 1 });
+BookingSchema.index({ status: 1, createdAt: 1 }); // expired-hold cleanup
+BookingSchema.index({ paymentId: 1 }); // Razorpay refund webhook lookup
+BookingSchema.index({ refundStatus: 1, refundNextAttemptAt: 1 }); // refund retry queue
 BookingSchema.index({ razorpayOrderId: 1 });
 BookingSchema.index({ groupId: 1 });
 

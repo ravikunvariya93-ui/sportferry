@@ -1,11 +1,13 @@
 // One-off, idempotent migration for the ground-owner model:
-//   - venues get onboardingStatus (ACTIVE) and pricing.weekday = pricePerHour;
+//   - venues get onboardingStatus (ACTIVE) and band rates seeded from pricePerHour;
 //   - each venue gets Turf docs (one per numberOfTurfs) when it has none.
 //
 //   node scripts/migrate-owner-model.cjs
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env.local') });
 const mongoose = require('mongoose');
+
+const BAND_IDS = ['06-10', '10-14', '14-18', '18-22', '22-02', '02-06'];
 
 (async () => {
   const uri = process.env.MONGODB_URI;
@@ -27,11 +29,11 @@ const mongoose = require('mongoose');
       set.onboardingStatus = 'ACTIVE';
       statusSet += 1;
     }
-    if (!v.pricing || v.pricing.weekday == null) {
+    if (!v.pricing || !v.pricing.weekdayBands) {
+      const base = Number(v.pricePerHour) || 0;
       set.pricing = {
-        weekday: Number(v.pricePerHour) || 0,
-        weekend: v.pricing?.weekend ?? null,
-        peak: v.pricing?.peak ?? null,
+        weekdayBands: Object.fromEntries(BAND_IDS.map(id => [id, base])),
+        weekendBands: Object.fromEntries(BAND_IDS.map(id => [id, null])),
       };
       pricingSet += 1;
     }

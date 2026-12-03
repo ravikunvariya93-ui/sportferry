@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { apiError, forbidden, badRequest, conflict } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import { auth, hasRole } from '@/lib/auth';
+import { PRICE_BANDS } from '@/lib/constants';
 
 /** Create a VENDOR account + its first venue from the admin "Add Vendor" dialog. */
 export async function POST(request) {
@@ -34,7 +35,11 @@ export async function POST(request) {
       name, owner: user._id, city: String(body.city || '').trim() || 'Ahmedabad',
       area: String(body.area || '').trim() || '—', address: String(body.address || '').trim() || '—',
       sportTypes: sports.length ? sports : ['Box Cricket'],
-      pricePerHour: price, pricing: { weekday: price, weekend: null, peak: null },
+      pricePerHour: price,
+      pricing: {
+        weekdayBands: Object.fromEntries(PRICE_BANDS.map(b => [b.id, price])),
+        weekendBands: Object.fromEntries(PRICE_BANDS.map(b => [b.id, null])),
+      },
       numberOfTurfs: Math.max(1, Math.floor(Number(body.numberOfTurfs)) || 1),
       images: [], amenities: [], onboardingStatus: 'PENDING',
     });

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { formatINR } from '@/lib/format';
+import { adminBadgeClass } from '@/lib/statusStyles';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import Link from 'next/link';
 import { Wallet, RefreshCw, Send, CheckCircle2, XCircle } from 'lucide-react';
@@ -10,8 +11,6 @@ import styles from '../admin.module.css';
 
 const TABS = ['Pending Payouts', 'Processing', 'Completed', 'Failed'];
 const BATCH_STATUS = { PROCESSING: 'Processing', COMPLETED: 'Completed', FAILED: 'Failed', PENDING: 'Pending' };
-const BADGE = { PROCESSING: styles.badgePending, COMPLETED: styles.badgeConfirmed, FAILED: styles.badgeCancelled, PENDING: styles.badgePending };
-
 export default function PayoutsClient() {
   const [data, setData] = useState({ kpis: {}, vendors: [], batches: [] });
   const [loading, setLoading] = useState(true);
@@ -166,7 +165,7 @@ export default function PayoutsClient() {
                       <td style={{ fontWeight: 700, color: '#22c55e' }}>{formatINR(b.net)}</td>
                       <td>{b.method}</td>
                       <td style={{ fontSize: '12px' }}>{b.reference || '—'}</td>
-                      <td><span className={`${styles.badge} ${BADGE[b.status]}`}>{BATCH_STATUS[b.status]}</span></td>
+                      <td><span className={`${styles.badge} ${adminBadgeClass(b.status, styles)}`}>{BATCH_STATUS[b.status]}</span></td>
                       <td>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           {b.status === 'PROCESSING' && <button className={`${styles.iconBtn} ${styles.btnSuccess}`} onClick={() => updateBatch(b.id, 'COMPLETED')} title="Mark completed"><CheckCircle2 size={14} /></button>}

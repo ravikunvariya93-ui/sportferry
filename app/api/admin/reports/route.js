@@ -8,6 +8,7 @@ import Booking from '@/models/Booking';
 import Venue from '@/models/Venue';
 import User from '@/models/User';
 import { auth, hasRole } from '@/lib/auth';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 const csvResponse = (header, rows) => new NextResponse(
@@ -22,6 +23,8 @@ export async function GET(request) {
 
     const type = new URL(request.url).searchParams.get('type') || 'bookings';
     await dbConnect();
+
+    await releaseExpiredPendingBookings();
 
     if (type === 'bookings') {
       const rows = await Booking.find({ status: { $ne: 'PAYMENT_PENDING' } })

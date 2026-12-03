@@ -17,7 +17,7 @@ const BENEFITS = [
 const FEATURES = [
   { Icon: CalendarCheck, title: 'One Shared Calendar', text: 'No double bookings — online and walk-in bookings sync instantly.' },
   { Icon: Building2, title: 'Grounds & Courts', text: 'Add turfs with size, surface, lighting and playing formats.' },
-  { Icon: IndianRupee, title: 'Flexible Pricing', text: 'Set weekday, weekend and peak-hour rates per venue.' },
+  { Icon: IndianRupee, title: 'Flexible Pricing', text: 'Set weekday, weekend and six grouped four-hour rates per venue.' },
   { Icon: TrendingUp, title: 'Payouts & Reports', text: 'Track confirmed bookings and settle monthly from your dashboard.' },
 ];
 

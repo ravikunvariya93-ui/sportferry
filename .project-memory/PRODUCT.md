@@ -14,7 +14,7 @@
 1. Explore venue → `venue/[id]` → pick date + 1-hour slot(s), classification (SOLO/TEAM/GROUP), players count.
 2. `POST /api/payments/create-order` → creates Razorpay order + `PAYMENT_PENDING` bookings (one per slot; `groupId` if multi-slot).
 3. Razorpay checkout → `POST /api/payments/verify` (HMAC signature **and** a captured payment) → bookings become `PENDING`. A Razorpay webhook does the same when the player closes the browser after paying.
-4. When a turf reaches 8 players in total (any split — 8v0, 6v2, 4v4, 5v3 …), all bookings on that turf+slot auto-flip to `CONFIRMED` (the "match found" moment). The threshold is `CONFIRM_PLAYERS` in `lib/capacity.js`. A manual vendor/admin approval re-checks the turf too.
+4. When a turf reaches 8 players in total (any split — 8v0, 6v2, 4v4, 5v3 …), all bookings on that turf+slot auto-flip to `CONFIRMED` (the "match found" moment). The threshold is `CONFIRM_PLAYERS` in `lib/capacity.js`. Confirmation is automatic only; there is no manual vendor/admin approval.
 5. Unpaid bookings auto-expire after 15 min (lazy cleanup on next order creation). The webhook refunds a payment whose hold expired.
 
 **Booking rules enforced server-side:**
@@ -53,7 +53,7 @@ The mockups in `instructions/` drive an expanded owner portal (light theme, 20% 
 - **Dashboard** (`/vendor`): KPIs (Total Bookings, Players, Net Earnings after commission, Occupancy), quick actions and collapsible vendor guidelines; the former 14-day bookings trend / booking-source charts were removed with the Analytics module.
 - **Onboarding** (public `/list-your-ground` → `/register?role=VENDOR` → `/vendor/onboarding`): a 5-step wizard (Account + venue/turfs + amenities + documents/payout + review) submitted via `POST /api/vendor/onboarding` (`lib/onboarding.js` validates). New venues are created with `onboardingStatus: PENDING`; an admin approves them from `/admin/venues` (PATCH `onboardingStatus`). A vendor with no venue is redirected to the wizard.
 - **Grounds & Courts** (`/vendor/grounds`): add/edit/delete a venue (existing `VenueModal`) and its **Turf** records (`/api/vendor/turfs`). Deleting a turf is blocked once the venue has bookings.
-- **Pricing & Rules** (`/vendor/pricing`): per-venue `pricing { weekday, weekend, peak }` + discount (`PATCH /api/vendor/venue/{id}`). Recurring / Special Offers tabs are placeholders.
+- **Pricing & Rules** (`/vendor/pricing`): per-venue `pricing { weekdayBands, weekendBands }` + discount (six grouped four-hour rates — 06–10, 10–14, 14–18, 18–22, 22–02, 02–06 — one value per band covering its 1-hour slots; changing 06–10 fills the other five, which stay editable; 02–06 is stored but not currently bookable) (`PATCH /api/vendor/venue/{id}`). Recurring / Special Offers tabs are placeholders.
 - **Calendar** (`/vendor/calendar`): a day grid of per-turf slots colour-coded AVAILABLE / SOLO / TEAM / GROUP / OFFLINE / BLOCKED / TOURNAMENT, from bookings + owner blocks (`/api/vendor/calendar`). Offline Booking and Block Turf are separate sidebar pages; the Calendar page has no action buttons.
 - **Offline Booking** (`/vendor/offline-booking`): standalone Operations page with venue/date, walk-in customer, sport, category/player count and multi-slot picker, posting `bookingType: OFFLINE` to `POST /api/bookings`; it replaced the old `?offline=1` calendar modal. Availability failures surface an alert and disable submission, the form stacks to one column on phones, and the 20 most recent offline bookings are listed below the form with status and a details link.
 - **Block Turf** (`/vendor/block-turf`): standalone Venue Setup page with a venue/turf/date/slot form, reason chips and optional note, posting to `/api/vendor/blocks`; it replaced the old `?block=1` calendar modal.
@@ -71,7 +71,7 @@ Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & M
 | Vendors | Venue list with All/Pending/Active/Suspended/Rejected tabs; approve/reject/suspend; Export; **Vendor Details** page (info, turfs, pricing, documents, payouts, activity) |
 | Users | Player accounts with Active/Blocked tabs, games played + total spend, role change, **block/unblock** (a blocked account cannot sign in), delete |
 | Bookings | All/Upcoming/Active/Completed/Cancelled tabs with counts; per-booking ref (`SF…`), turf, sport, team; filters + Export |
-| Games & Matching | Slot fill across venues; tabs Active/Filling/Confirmed; force-confirm or cancel a game |
+| Games & Matching | Slot fill across venues; tabs Active/Filling/Confirmed; cancel a game (manual force-confirm removed) |
 | Calendar (All Venues) | Read-only day grid for any venue (reuses the vendor calendar builder + status legend) |
 | Payouts & Settlements | Per-vendor payables (confirmed bookings − 20% commission − already-settled) + bulk settlement that records a `PayoutBatch` (Manual = mark paid with ref; Automated = PROCESSING). Bank transfer is out of band |
 | Refunds | Cancelled bookings by refund status; bulk refund executes **real** Razorpay refunds (`lib/refunds.js`) |

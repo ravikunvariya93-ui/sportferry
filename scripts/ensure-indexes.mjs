@@ -32,6 +32,18 @@ const MODELS = [
 await dbConnect();
 let built = 0;
 
+// The rate limiter uses a raw collection, so its TTL is declared here rather
+// than in a schema. Dropping the counters after a week keeps it bounded.
+try {
+  await mongoose.connection.db.collection('ratelimits').createIndex(
+    { updatedAt: 1 },
+    { expireAfterSeconds: 7 * 24 * 60 * 60, name: 'ratelimits_ttl' }
+  );
+  console.log('✓ ratelimits: ratelimits_ttl');
+} catch (err) {
+  console.error(`✗ ratelimits TTL: ${err.message}`);
+}
+
 for (const name of MODELS) {
   let model;
   try {

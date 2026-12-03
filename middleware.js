@@ -42,7 +42,9 @@ export default auth((req) => {
     const isPublicVenueApi = pathname.match(/^\/api\/venues\/[a-f\d]{24}(\/availability)?$/);
     // The Razorpay webhook authenticates itself with its own signature.
     const isPaymentWebhook = pathname === '/api/payments/webhook';
-    if (pathname.startsWith('/api/auth') || pathname === '/api/cities' || pathname === '/api/venues/popularity' || isPublicVenueApi || isPaymentWebhook) {
+    // Venue photos are public catalogue content; the route only serves venues/* paths.
+    const isVenueImage = pathname === '/api/blob';
+    if (pathname.startsWith('/api/auth') || pathname === '/api/cities' || pathname === '/api/venues/popularity' || isPublicVenueApi || isPaymentWebhook || isVenueImage) {
       return NextResponse.next();
     }
     

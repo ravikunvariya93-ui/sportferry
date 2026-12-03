@@ -5,10 +5,10 @@ import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import Venue from '@/models/Venue';
 import { getISTDayRange, istTodayISO } from '@/lib/ist';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 import { applyCancellation } from '@/lib/cancelBooking';
 import { groupGames } from '@/lib/gameStatus';
 import { claimBooking } from '@/lib/bookingClaims';
+import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
 
 export async function GET(request) {
   try {
@@ -23,6 +23,7 @@ export async function GET(request) {
     const tab = searchParams.get('tab') || 'ACTIVE';
 
     await dbConnect();
+
     await releaseExpiredPendingBookings();
 
     const todayISO = istTodayISO();
@@ -87,7 +88,7 @@ export async function PATCH(request) {
       && /^\d{4}-\d{2}-\d{2}$/.test(String(date))
       && /^\d{2}:\d{2}$/.test(String(startTime))
       && /^\d{2}:\d{2}$/.test(String(endTime))
-      && ['CONFIRM', 'CANCEL'].includes(action);
+      && action === 'CANCEL';
     if (!valid) {
       return badRequest('venueId, date, slot and a valid action are required.');
     }
@@ -101,21 +102,17 @@ export async function PATCH(request) {
       turf: turf || 1,
     };
 
-    if (action === 'CONFIRM') {
-      await Booking.updateMany({ ...filter, status: 'PENDING' }, { $set: { status: 'CONFIRMED' } });
-    } else {
-      // Same cancellation path as the admin Bookings screen: record + execute
-      // the 100% refund for every booking in the game.
-      const docs = await Booking.find({ ...filter, status: { $in: ['PENDING', 'CONFIRMED'] } });
-      for (const doc of docs) {
-        const claimed = await claimBooking(
-          { _id: doc._id, status: { $in: ['PENDING', 'CONFIRMED'] } },
-          { status: 'CANCELLED' }
-        );
-        if (!claimed) continue;
-        await applyCancellation(doc, { cancelledBy: 'ADMIN', reason: 'Game cancelled by admin' });
-        await doc.save();
-      }
+    // Same cancellation path as the admin Bookings screen: record + execute
+    // the 100% refund for every booking in the game.
+    const docs = await Booking.find({ ...filter, status: { $in: ['PENDING', 'CONFIRMED'] } });
+    for (const doc of docs) {
+      const claimed = await claimBooking(
+        { _id: doc._id, status: { $in: ['PENDING', 'CONFIRMED'] } },
+        { status: 'CANCELLED' }
+      );
+      if (!claimed) continue;
+      await applyCancellation(doc, { cancelledBy: 'ADMIN', reason: 'Game cancelled by admin' });
+      await doc.save();
     }
 
     return NextResponse.json({ ok: true, action });
