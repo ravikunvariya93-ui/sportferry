@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SUPPORT_EMAIL } from '@/lib/constants';
 
 export const metadata = {
   title: 'Privacy Policy | Sportferry',
@@ -57,7 +58,7 @@ export default function PrivacyPolicyPage() {
 
       <section className="glass-morphism" style={sectionStyle}>
         <h2 style={headingStyle}>Contact</h2>
-        <p style={bodyStyle}>Questions about your data? Email support@sportferry.com.</p>
+        <p style={bodyStyle}>Questions about your data? Email {SUPPORT_EMAIL}.</p>
       </section>
     </div>
   );

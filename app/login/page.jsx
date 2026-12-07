@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { signIn, getSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import GooglePhonePrompt from '@/components/Auth/GooglePhonePrompt';
-import { OAUTH_COOKIE_MAX_AGE, OAUTH_PHONE_COOKIE } from '@/lib/constants';
+import { OAUTH_COOKIE_MAX_AGE, OAUTH_PHONE_COOKIE, SUPPORT_EMAIL } from '@/lib/constants';
 
 const OAUTH_ERRORS = {
   google_no_email: 'Google did not share an email address with us. Please sign in with your email and password.',
@@ -17,7 +17,7 @@ const OAUTH_ERRORS = {
   AccessDenied: 'Google sign-in was declined. Please try again or use your email and password.',
   Configuration: 'Google sign-in is not configured on this server right now. Please use your email and password.',
   blocked: 'This account has been blocked. Please contact support if you think this is a mistake.',
-  suspended: 'Your vendor account is suspended. Contact support@sportferry.com to resolve it.',
+  suspended: `Your vendor account is suspended. Contact ${SUPPORT_EMAIL} to resolve it.`,
   phone_required: 'Enter your mobile number before continuing with Google.',
 };
 

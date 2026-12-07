@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SUPPORT_EMAIL } from '@/lib/constants';
 
 export const metadata = {
   title: 'Help Center | Sportferry',
@@ -47,7 +48,7 @@ export default function HelpCenterPage() {
       <section className="glass-morphism" style={sectionStyle}>
         <h2 style={headingStyle}>I still need help</h2>
         <p style={bodyStyle}>
-          Email support@sportferry.com or call +91 98765 43210. Include your booking ID if the question
+          Email {SUPPORT_EMAIL} or call +91 98765 43210. Include your booking ID if the question
           is about a specific game.
         </p>
       </section>

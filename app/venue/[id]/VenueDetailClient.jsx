@@ -230,6 +230,7 @@ export default function VenueDetailClient({ venue }) {
     const stats = busyByDate[iso]?.[slotLabel] || { total: 0, turfs: [] };
     const turfMap = {};
     (stats.turfs || []).forEach(t => { turfMap[t.turf] = t; });
+    const groupSlot = [...(stats.team1Slots || []), ...(stats.team2Slots || [])].find(s => s.type === 'GROUP');
     const isSelected = form.selectedSlot === slotLabel;
     const past = hasPassedFor(slotLabel, iso);
     // The turf and side the server will place this booking on.
@@ -283,12 +284,15 @@ export default function VenueDetailClient({ venue }) {
                   const oppositeTeamSize = row.key === 'team1' ? ts.team2Size : ts.team1Size;
                   const isTeamSide = row.teamSize != null;
                   const isReserved = !row.slotsArr.length && oppositeTeamSize != null;
+                  const turfFull = (ts.total || 0) >= sideCapacity * 2;
+                  const displayCount = groupSlot ? sideCapacity : row.count;
+                  const displaySlots = groupSlot ? Array(sideCapacity).fill(groupSlot) : row.slotsArr;
                   const isPreferred = form.classification === 'GROUP'
                     || (assignedKey ? assignedKey === row.key : form.preferredTeam === row.key);
-                  const spotsToHighlight = isSelected && isPreferred ? (form.classification === 'GROUP' ? 6 : form.playersCount) : 0;
-                  const sideLocked = isTeamSide
+                  const spotsToHighlight = !turfFull && isSelected && isPreferred ? (form.classification === 'GROUP' ? 6 : form.playersCount) : 0;
+                  const sideLocked = turfFull || isTeamSide
                     || (isReserved && !(form.classification === 'TEAM' && form.playersCount === oppositeTeamSize));
-                  const seats = seatsFor(row.slotsArr);
+                  const seats = seatsFor(displaySlots);
           let highlighted = 0;
           return (
             <React.Fragment key={row.key}>
@@ -308,11 +312,11 @@ export default function VenueDetailClient({ venue }) {
             <div style={{ marginBottom: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span style={{ fontSize: '11px', fontWeight: '900', letterSpacing: '1px', color: row.color }}>{row.label}</span>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--muted)' }}>{row.count}/{sideCapacity}</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--muted)' }}>{displayCount}/{sideCapacity}</span>
               </div>
-              {(isTeamSide || isReserved) && (
+              {(isTeamSide || isReserved || turfFull) && (
                 <div style={{ fontSize: '10px', fontWeight: '800', color: row.color, textAlign: 'center', marginTop: '-2px', marginBottom: '8px' }}>
-                  {isTeamSide ? `TEAM OF ${row.teamSize}` : `RESERVED FOR ${oppositeTeamSize}-PLAYER TEAM`}
+                  {turfFull ? 'TURF FULL' : isTeamSide ? `TEAM OF ${row.teamSize}` : `RESERVED FOR ${oppositeTeamSize}-PLAYER TEAM`}
                 </div>
               )}
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -366,9 +370,9 @@ export default function VenueDetailClient({ venue }) {
                   );
                 })}
               </div>
-              {row.slotsArr.length > 0 && (
+              {displaySlots.length > 0 && (
                 <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '6px', textAlign: 'center' }}>
-                  {row.slotsArr.map(s => s.name).filter(Boolean).join(', ')}
+                  {displaySlots.map(s => s.name).filter(Boolean).join(', ')}
                 </div>
               )}
             </div>
@@ -397,6 +401,12 @@ export default function VenueDetailClient({ venue }) {
     ? mapsEmbedUrl(venue.location.lat, venue.location.lng, 16)
     : `https://maps.google.com/maps?width=100%25&height=600&hl=en&q=${mapQ}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
   const total = allCells.reduce((s, c) => s + priceFor(c.date, c.slot, c.playersCount || 1), 0);
+  const hasBlockedCell = bookingForms.some(f => {
+    if (!f.selectedSlot) return false;
+    const alloc = allocFor(f, f.selectedDate, f.selectedSlot);
+    const stat = busyByDate[f.selectedDate]?.[f.selectedSlot];
+    return Boolean(alloc.error) || (stat?.total || 0) >= slotCapacity;
+  });
 
   return (
     <div className={styles.page}>
@@ -730,9 +740,12 @@ export default function VenueDetailClient({ venue }) {
               </div>
             )}
 
-            <button onClick={handleBook} disabled={bookingState === 'loading'} className={styles.bookBtn}>
+            <button onClick={handleBook} disabled={bookingState === 'loading' || hasBlockedCell} className={styles.bookBtn} style={hasBlockedCell ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}>
               {bookingState === 'loading' ? 'Processing…' : <><Zap size={18} fill="white" /> {session ? 'Book Now' : 'Sign In to Book'}</>}
             </button>
+            {hasBlockedCell && (
+              <p style={{ textAlign: 'center', fontSize: '12px', color: '#dc2626', marginTop: '10px' }}>The selected slot is full or unavailable. Pick another slot.</p>
+            )}
             <p style={{ textAlign: 'center', fontSize: '11px', color: 'var(--muted)', marginTop: '12px' }}>🔒 Secure payment via Razorpay</p>
           </>
         )}

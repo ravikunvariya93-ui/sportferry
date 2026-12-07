@@ -82,8 +82,8 @@ export default function BookingsClient() {
   }, [fetchBookings]);
 
   const exportCsv = () => {
-    const header = 'Booking ID,Customer,Venue,Date,Slot,Turf,Sport,Team,Amount,Status\n';
-    const body = bookings.map(b => [b.ref, b.userName, b.venueName, b.dateStr, b.slot, `T${b.turf}`, b.sport, `${b.playersCount} ${b.classification}`, b.amount, b.status].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const header = 'Booking ID,Type,Customer,Venue,Date,Slot,Turf,Sport,Team,Amount,Status\n';
+    const body = bookings.map(b => [b.ref, b.bookingType, b.userName, b.venueName, b.dateStr, b.slot, `T${b.turf}`, b.sport, `${b.playersCount} ${b.classification}`, b.amount, b.status].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([header + body], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'bookings.csv'; a.click();
@@ -152,11 +152,11 @@ export default function BookingsClient() {
           <div className={styles.emptyState}><div className={styles.emptyIcon}>📋</div>No bookings found for this filter</div>
         ) : (
           <>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+            <div className={`${styles.tableWrap} ${styles.bookingsWrap}`}>
+              <table className={`${styles.table} ${styles.bookingsTable}`}>
                 <thead>
                   <tr>
-                    <th>Booking ID</th><th>Customer</th><th>Venue</th><th>Date &amp; Time</th><th>Turf</th><th>Sport</th><th>Team</th><th>Amount</th><th>Status</th><th>Refund</th>
+                    <th>Booking ID</th><th>Type</th><th>Customer</th><th>Venue</th><th>Date &amp; Time</th><th>Turf</th><th>Sport</th><th>Team</th><th>Amount</th><th>Status</th><th>Refund</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,6 +165,11 @@ export default function BookingsClient() {
                     return (
                       <tr key={b.id}>
                         <td style={{ fontWeight: 600, color: 'var(--admin-text-main)', fontFamily: 'monospace' }}>{b.ref}</td>
+                        <td>
+                          <span className={`${styles.badge} ${b.bookingType === 'OFFLINE' ? styles.badgeOffline : styles.badgeOnline}`}>
+                            {b.bookingType === 'OFFLINE' ? 'Offline' : 'Online'}
+                          </span>
+                        </td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <div className={styles.userAvatar}>{initialsOf(b.userName, '?')}</div>
@@ -191,7 +196,7 @@ export default function BookingsClient() {
                         <td><span className={`${styles.badge} ${adminBadgeClass(b.status, styles)}`}>{b.status}</span></td>
                         <td>
                           {isCancelled && b.cancelledBy ? (
-                            <div style={{ fontSize: '11px', minWidth: '140px' }}>
+                            <div style={{ fontSize: '11px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#f87171', fontWeight: 600, marginBottom: '2px' }}>
                                 <XCircle size={10} /> By {b.cancelledBy}
                               </div>

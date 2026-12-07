@@ -4,6 +4,7 @@ import Link from 'next/link';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import VendorSidebar from './VendorSidebar';
+import { SUPPORT_EMAIL } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,8 +49,8 @@ export default async function VendorLayout({ children }) {
       <AccessDenied
         title="Your vendor account is suspended"
         text={user.suspensionReason === 'SUSPENDED'
-          ? 'Contact support@sportferry.com to resolve it.'
-          : 'This account has been blocked. Contact support@sportferry.com if you think this is a mistake.'}
+          ? `Contact ${SUPPORT_EMAIL} to resolve it.`
+          : `This account has been blocked. Contact ${SUPPORT_EMAIL} if you think this is a mistake.`}
         links={[['/login', 'Sign in with another account']]}
       />
     );

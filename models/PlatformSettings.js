@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { SUPPORT_EMAIL } from '../lib/constants';
 
 /** Single document holding platform-wide switches. Commission stays in constants. */
 const PlatformSettingsSchema = new mongoose.Schema({
@@ -9,7 +10,7 @@ const PlatformSettingsSchema = new mongoose.Schema({
     noDoubleBooking: { type: Boolean, default: true },
   },
   general: {
-    supportEmail: { type: String, default: 'support@sportferry.com' },
+    supportEmail: { type: String, default: SUPPORT_EMAIL },
     supportPhone: { type: String, default: '+91 98765 43210' },
     address: { type: String, default: 'Mumbai, Maharashtra, India' },
   },

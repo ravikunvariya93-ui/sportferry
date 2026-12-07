@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { COMMISSION_PERCENT } from '@/lib/constants';
+import { COMMISSION_PERCENT, SUPPORT_EMAIL } from '@/lib/constants';
 
 export const metadata = {
   title: 'Terms of Service | Sportferry',
@@ -59,7 +59,7 @@ export default function TermsOfServicePage() {
         <p style={bodyStyle}>
           For help with an order or an account, visit the{' '}
           <Link href="/help-center" style={{ color: 'var(--primary)' }}>Help Center</Link> or email
-          support@sportferry.com.
+          {SUPPORT_EMAIL}.
         </p>
       </section>
     </div>

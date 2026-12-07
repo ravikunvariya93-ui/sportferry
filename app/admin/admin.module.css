@@ -191,6 +191,7 @@
 .adminMain {
   margin-left: 260px;
   flex: 1;
+  min-width: 0;
   padding: 40px;
   min-height: 100vh;
   background: var(--admin-bg);
@@ -366,6 +367,69 @@
 
 .table tr:hover td {
   background: var(--admin-border-sub);
+}
+
+.bookingsWrap {
+  width: 100%;
+  max-width: 100%;
+}
+
+.bookingsTable {
+  table-layout: fixed;
+}
+
+.bookingsTable th,
+.bookingsTable td {
+  padding: 10px 4px;
+  overflow-wrap: anywhere;
+}
+
+.bookingsTable td:first-child {
+  font-size: 11px;
+}
+
+.bookingsTable th {
+  white-space: normal;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.bookingsTable td > div {
+  min-width: 0;
+}
+
+.bookingsTable .badge {
+  padding: 2px 5px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.bookingsTable th:nth-child(1) { width: 11%; }
+.bookingsTable th:nth-child(2) { width: 7%; }
+.bookingsTable th:nth-child(3) { width: 14%; }
+.bookingsTable th:nth-child(4) { width: 12%; }
+.bookingsTable th:nth-child(5) { width: 12%; }
+.bookingsTable th:nth-child(6) { width: 4%; }
+.bookingsTable th:nth-child(7) { width: 7%; }
+.bookingsTable th:nth-child(8) { width: 7%; }
+.bookingsTable th:nth-child(9) { width: 9%; }
+.bookingsTable th:nth-child(10) { width: 10%; }
+.bookingsTable th:nth-child(11) { width: 9%; }
+
+@media (max-width: 1400px) {
+  .bookingsTable th:nth-child(6),
+  .bookingsTable td:nth-child(6),
+  .bookingsTable th:nth-child(7),
+  .bookingsTable td:nth-child(7) {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .bookingsTable th:nth-child(8),
+  .bookingsTable td:nth-child(8) {
+    display: none;
+  }
 }
 
 /* ===== Badges ===== */

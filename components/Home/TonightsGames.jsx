@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Clock, Users, Heart, ArrowRight } from 'lucide-react';
-import { formatSlotLabel, istHour, istTodayISO } from '@/lib/ist';
+import { MapPin, Clock, Users, ArrowRight } from 'lucide-react';
+import { formatSlotLabel, istHour, istTodayISO, isSlotPast, minutesUntilSlot, minutesUntilNextSlot } from '@/lib/ist';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 import { displayPriceFor } from '@/lib/pricing';
 import { formatINR } from '@/lib/format';
+import { PLAYERS_PER_SIDE } from '@/lib/capacity';
 
 function getDaypartWord() {
   const hour = istHour();
@@ -19,6 +20,14 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
   const daypart = getDaypartWord();
   const dateStr = date || istTodayISO();
   const nearbyCity = useSelectedCity();
+  const [nowMs, setNowMs] = useState(null);
+
+  useEffect(() => {
+    const update = () => setNowMs(Date.now());
+    update();
+    const timer = setInterval(update, 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const maxJoined = (v) => Math.max(...(venueGames[v.id] || [{ joined: 0 }]).map(s => s.joined));
   const games = venues
@@ -63,6 +72,12 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
           const { startTime, endTime, joined, spotsLeft, maxPlayers = 12 } = bestSlot;
           const timeLabel = formatSlotLabel(startTime, endTime);
           const { finalPrice, basePrice, discountPct } = displayPriceFor(v, dateStr, startTime);
+          const perPlayerPrice = Math.round(finalPrice / PLAYERS_PER_SIDE);
+          const perPlayerBase = Math.round(basePrice / PLAYERS_PER_SIDE);
+          const now = nowMs === null ? null : new Date(nowMs);
+          const startsIn = now
+            ? (isSlotPast(dateStr, startTime, now) ? minutesUntilNextSlot(now) : minutesUntilSlot(dateStr, startTime, now))
+            : null;
           // Show the sport actually played here — the platform has no skill
           // level on a venue, so a "skill" badge would be invented.
           const sport = v.sportTypes?.[0] || 'Sport';
@@ -83,23 +98,25 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                   alt={v.name}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
-                <span style={{
-                  position: 'absolute', top: 10, left: 10,
-                  background: spotsLeft <= 3 ? '#ef4444' : '#22c55e',
-                  color: spotsLeft <= 3 ? '#fff' : '#06130a',
-                  padding: '3px 10px', borderRadius: '100px',
-                  fontSize: 11, fontWeight: 800,
-                }}>
-                  {spotsLeft} SPOTS LEFT
-                </span>
+                {startsIn !== null && (
+                  <span style={{
+                    position: 'absolute', top: 10, left: 10,
+                    background: 'rgba(22,163,74,0.95)', color: '#fff',
+                    padding: '5px 12px', borderRadius: '100px',
+                    fontSize: 13, fontWeight: 800, backdropFilter: 'blur(4px)',
+                  }}>
+                    Starts in {startsIn} min
+                  </span>
+                )}
                 <span style={{
                   position: 'absolute', top: 10, right: 10,
-                  width: 30, height: 30, borderRadius: '50%',
-                  background: 'rgba(0,0,0,0.4)', color: '#fff',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  backdropFilter: 'blur(4px)',
+                  display: 'flex', alignItems: 'center', gap: 4,
+                  background: spotsLeft <= 3 ? '#ef4444' : '#22c55e',
+                  color: spotsLeft <= 3 ? '#fff' : '#06130a',
+                  padding: '5px 12px', borderRadius: '100px',
+                  fontSize: 13, fontWeight: 800,
                 }}>
-                  <Heart size={14} />
+                  <Users size={14} style={{ flexShrink: 0 }} /> {joined}/{maxPlayers}
                 </span>
                 {discountPct > 0 && (
                   <span style={{
@@ -122,16 +139,13 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Clock size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {timeLabel}
                   </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Users size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {joined}/{maxPlayers} players
-                  </span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>{formatINR(finalPrice)}</span>
-                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/hour</span>
-                    {finalPrice < basePrice && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>}
+                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)' }}>{formatINR(perPlayerPrice)}</span>
+                    <span style={{ fontSize: 11, color: 'var(--muted)' }}>/player/hour</span>
+                    {perPlayerPrice < perPlayerBase && <span style={{ fontSize: 12, color: 'var(--muted)', textDecoration: 'line-through' }}>{formatINR(perPlayerBase)}</span>}
                   </span>
                   <span style={{
                     fontSize: 11, fontWeight: 700, color: 'var(--primary)',

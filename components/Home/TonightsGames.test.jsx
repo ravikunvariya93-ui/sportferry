@@ -3,6 +3,11 @@ import { render, screen } from '@testing-library/react';
 import TonightsGames from './TonightsGames';
 import { CITY_KEY } from '@/lib/location';
 
+jest.mock('@/lib/ist', () => {
+  const actual = jest.requireActual('@/lib/ist');
+  return { ...actual, isSlotPast: () => false, minutesUntilSlot: () => 45 };
+});
+
 const venue = (id, name, city) => ({
   id, name, city, area: 'Somewhere', images: [], pricePerHour: 1000, rating: 4.5, numberOfTurfs: 3,
 });
@@ -31,5 +36,12 @@ describe('TonightsGames: nearby-first ordering', () => {
   test('with no browsing city, fuller games come first', () => {
     render(<TonightsGames venues={venues} venueGames={venueGames} date="2026-01-01" />);
     expect(cardOrder()).toEqual(['Ahmedabad Turf', 'Bhavnagar Turf']);
+  });
+
+  test('shows starts-in and the per-player hourly price', async () => {
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: game(4) }} date="2026-01-01" />);
+    expect(await screen.findByText('Starts in 45 min')).toBeInTheDocument();
+    expect(screen.getByText('/player/hour')).toBeInTheDocument();
+    expect(screen.getByText('₹167')).toBeInTheDocument();
   });
 });
