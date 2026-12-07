@@ -45,10 +45,12 @@ const filterLabelStyle = { display: 'block', fontSize: '11px', fontWeight: '700'
 export default function VendorBookingsTable({ bookings, title = 'All Bookings' }) {
   const searchParams = useSearchParams();
   const statusParam = searchParams.get('status');
+  const typeParam = searchParams.get('bookingType');
   const [localBookings, setLocalBookings] = useState(bookings);
   const [filters, setFilters] = useState(() => ({
     ...EMPTY_FILTERS,
     status: STATUS_TABS.some(tab => tab.key === statusParam) ? statusParam : 'ALL',
+    bookingType: ['ONLINE', 'OFFLINE'].includes(typeParam) ? typeParam : '',
   }));
 
   React.useEffect(() => {

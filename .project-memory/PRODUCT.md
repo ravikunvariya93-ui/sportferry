@@ -18,13 +18,13 @@
 5. Unpaid bookings auto-expire after 15 min (lazy cleanup on next order creation). The webhook refunds a payment whose hold expired.
 
 **Booking rules enforced server-side:**
-- SOLO: 1–2 players · TEAM: 3–6 players · GROUP: exactly 12 players and requires an empty slot
+- SOLO: 1–2 players · TEAM: 4–6 players · GROUP: exactly 12 players and requires an empty slot
 - 1-hour slots only · no past dates · side assignment team1→team2, 409 if full
 - GROUP bookings are effectively "book the whole turf" (12 = both sides 6+6).
 
 **Team bookings are team matches** (`lib/capacity.js`):
 - A TEAM owns its side — once a team sits on a side, nothing else joins it.
-- The opponent on the opposite side must be the same size (3v3, 4v4, 5v5, 6v6). A 3-player team reserves the opposite side for a 3-player team; a 4-player team has to open another turf.
+- The opponent on the opposite side must be the same size (4v4, 5v5, 6v6). A 4-player team reserves the opposite side for a 4-player team; a 5-player team has to open another turf.
 - A team always takes a clean side — it never shares a side with individuals.
 - Individuals join the side that already holds individuals; a side opposite a team stays reserved for the opposing team.
 - Booking UI mirrors the server allocator (`allocateBooking`), so the slot grid, the "TEAM ONLY"/"TEAM SIZE" notes and the seat preview always match what the server will do.
@@ -50,14 +50,14 @@ The refund is **executed against Razorpay** (`lib/refunds.js`), and the booking 
 ## Vendor flows (Ground Owner Portal)
 The mockups in `instructions/` drive an expanded owner portal (light theme, 20% commission). Sidebar: Dashboard · Calendar · Bookings · Offline Booking · Grounds & Courts · Pricing & Rules · Block Turf · Payouts & Settlements · Settings. Analytics and Customers are no longer surfaced in the sidebar or on the dashboard; their routes remain reachable by URL but are not part of the vendor navigation. The vendor Staff & Access module was removed entirely (nav, `/vendor/staff`, `/api/vendor/staff`, `StaffMember` model), as was the vendor Game Status module (`/vendor/games` page + `/api/vendor/games`); admin Games & Matching remains separate. (Promotions shown as "coming soon".) The admin Staff module was removed as well.
 
-- **Dashboard** (`/vendor`): KPIs (Total Bookings, Players, Net Earnings after commission, Occupancy), quick actions and collapsible vendor guidelines; the former 14-day bookings trend / booking-source charts were removed with the Analytics module.
+- **Dashboard** (`/vendor`): KPIs (Confirmed Online, Confirmed Offline, Pending Bookings, Total Bookings, Players, Net Earnings after commission, Occupancy), quick actions and collapsible vendor guidelines; each booking KPI links to the bookings table with the matching status/type filter. The former 14-day bookings trend / booking-source charts were removed with the Analytics module.
 - **Onboarding** (public `/list-your-ground` → `/register?role=VENDOR` → `/vendor/onboarding`): a 5-step wizard (Account + venue/turfs + amenities + documents/payout + review) submitted via `POST /api/vendor/onboarding` (`lib/onboarding.js` validates). New venues are created with `onboardingStatus: PENDING`; an admin approves them from `/admin/venues` (PATCH `onboardingStatus`). A vendor with no venue is redirected to the wizard.
 - **Grounds & Courts** (`/vendor/grounds`): add/edit/delete a venue (existing `VenueModal`) and its **Turf** records (`/api/vendor/turfs`). Deleting a turf is blocked once the venue has bookings.
 - **Pricing & Rules** (`/vendor/pricing`): per-venue `pricing { weekdayBands, weekendBands }` + discount (six grouped four-hour rates — 06–10, 10–14, 14–18, 18–22, 22–02, 02–06 — one value per band covering its 1-hour slots; changing 06–10 fills the other five, which stay editable; 02–06 is stored but not currently bookable) (`PATCH /api/vendor/venue/{id}`). Recurring / Special Offers tabs are placeholders.
 - **Calendar** (`/vendor/calendar`): a day grid of per-turf slots colour-coded AVAILABLE / SOLO / TEAM / GROUP / OFFLINE / BLOCKED / TOURNAMENT, from bookings + owner blocks (`/api/vendor/calendar`). Offline Booking and Block Turf are separate sidebar pages; the Calendar page has no action buttons.
-- **Offline Booking** (`/vendor/offline-booking`): standalone Operations page with venue/date, walk-in customer, sport, category/player count and multi-slot picker, posting `bookingType: OFFLINE` to `POST /api/bookings`; it replaced the old `?offline=1` calendar modal. Availability failures surface an alert and disable submission, the form stacks to one column on phones, and the 20 most recent offline bookings are listed below the form with status and a details link.
-- **Block Turf** (`/vendor/block-turf`): standalone Venue Setup page with a venue/turf/date/slot form, reason chips and optional note, posting to `/api/vendor/blocks`; it replaced the old `?block=1` calendar modal.
-- **Offline bookings**: walk-in, no `user`, no payment — blocked out of online capacity, including blocked turfs.
+- **Offline Booking** (`/vendor/offline-booking`): standalone Operations page with venue/date, walk-in customer, sport and multi-slot picker, posting `bookingType: OFFLINE` to `POST /api/bookings`; every offline booking reserves a whole turf (`GROUP`, 12 players) — the API rejects partial categories/counts. It replaced the old `?offline=1` calendar modal. Availability failures surface an alert and disable submission, the form stacks to one column on phones, and the 20 most recent offline bookings are listed below the form with status and a details link.
+- **Block Turf** (`/vendor/block-turf`): standalone Venue Setup page with a venue/turf/date form, reason chips and optional note, posting to `/api/vendor/blocks`; the API writes all 18 bookable slots for that turf and date and refuses if any booking already exists there. It replaced the old `?block=1` calendar modal.
+- **Offline bookings**: walk-in, no `user`, no payment — a whole turf is blocked out of online capacity, including blocked turfs.
 - **Payouts**: request monthly withdrawal (unique one-per-vendor-per-month). PENDING → PROCESSING → COMPLETED/REJECTED. Net = amount − 20% commission.
 - **Turfs vs capacity**: `Venue.numberOfTurfs` is the cached count of Turf rows, so `lib/capacity.js` still allocates by the integer `turf` index (1..N); no capacity math changed.
 

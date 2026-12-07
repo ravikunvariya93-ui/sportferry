@@ -5,7 +5,7 @@ import { formatINR } from '@/lib/format';
 import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import {
   TrendingUp, CalendarDays, IndianRupee, Percent, Plus, Building2,
-  Wallet, Info, AlertTriangle, CheckCircle2, Clock,
+  Wallet, Info, AlertTriangle, CheckCircle2, Clock, CalendarCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -56,7 +56,8 @@ export default function VendorOverview({ kpis, earnings }) {
 
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px' }}>
-        <Kpi label="Confirmed Bookings" value={kpis.confirmedBookings} Icon={CheckCircle2} color="#22c55e" href="/vendor/bookings?status=CONFIRMED" />
+        <Kpi label="Confirmed Online" value={kpis.confirmedOnline} Icon={CheckCircle2} color="#22c55e" href="/vendor/bookings?status=CONFIRMED&bookingType=ONLINE" />
+        <Kpi label="Confirmed Offline" value={kpis.confirmedOffline} Icon={CalendarCheck} color="#8b5cf6" href="/vendor/bookings?status=CONFIRMED&bookingType=OFFLINE" />
         <Kpi label="Pending Bookings" value={kpis.pendingBookings} Icon={Clock} color="#f59e0b" href="/vendor/bookings?status=PENDING" />
         <Kpi label="Total Bookings" value={kpis.totalBookings} Icon={CalendarDays} color="#38bdf8" href="/vendor/bookings" />
         <Kpi label="Players" value={kpis.players} Icon={TrendingUp} color="#8b5cf6" />

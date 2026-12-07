@@ -7,13 +7,10 @@ import { apiFetch } from '@/lib/clientApi';
 import { ArrowLeft, AlertCircle, CheckCircle2, Lock, LayoutGrid, RotateCcw } from 'lucide-react';
 import { SLOT_LABELS, istTodayISO, isSlotLabelPast } from '@/lib/ist';
 import { statusStyle } from '@/lib/statusStyles';
-import { titleCase } from '@/lib/format';
 import { slotCapacityFor, turfCountOf, allocateBooking, existingFromSlotStats } from '@/lib/capacity';
 import styles from './OfflineBookingClient.module.css';
 
 const TIME_SLOTS = SLOT_LABELS;
-const CLASS_CHOICES = { SOLO: [1, 2], TEAM: [3, 4, 5, 6], GROUP: [12] };
-const DEFAULT_PLAYERS = { SOLO: 1, TEAM: 6, GROUP: 12 };
 
 const labelStyle = {
   display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '8px',
@@ -29,8 +26,8 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
     date: today,
     slots: [],
     sport: firstVenue?.sportTypes?.[0] || '',
-    classification: 'SOLO',
-    playersCount: 1,
+    classification: 'GROUP',
+    playersCount: 12,
     customerName: '',
     customerPhone: '',
   });
@@ -113,16 +110,6 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
   const changeVenue = (venueId) => {
     const v = venues.find(x => x.id === venueId);
     setForm(prev => ({ ...prev, venueId, sport: v?.sportTypes?.[0] || '', slots: [] }));
-    setError('');
-  };
-
-  const changeClassification = (classification) => {
-    setForm(prev => ({ ...prev, classification, playersCount: DEFAULT_PLAYERS[classification], slots: [] }));
-    setError('');
-  };
-
-  const setPlayers = (playersCount) => {
-    setForm(prev => ({ ...prev, playersCount, slots: [] }));
     setError('');
   };
 
@@ -265,34 +252,16 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
 
             <div>
               <label style={labelStyle}>Category &amp; Players</label>
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                {['SOLO', 'TEAM', 'GROUP'].map(type => {
-                  const active = form.classification === type;
-                  return (
-                    <button key={type} type="button" onClick={() => changeClassification(type)} style={{
-                      flex: 1, padding: '11px 6px', borderRadius: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit',
-                      background: active ? 'var(--primary)' : 'var(--secondary)', color: active ? 'white' : 'var(--foreground)',
-                      border: active ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                    }}>{titleCase(type)}</button>
-                  );
-                })}
-              </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {CLASS_CHOICES[form.classification].map(n => {
-                  const active = form.playersCount === n;
-                  return (
-                    <button key={n} type="button" onClick={() => setPlayers(n)} style={{
-                      minWidth: '58px', padding: '10px 14px', borderRadius: '12px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', fontFamily: 'inherit',
-                      background: active ? 'rgba(34,197,94,0.12)' : 'var(--secondary)', color: active ? 'var(--primary)' : 'var(--foreground)',
-                      border: active ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                    }}>{n} {n === 1 ? 'player' : 'players'}</button>
-                  );
-                })}
+              <div style={{
+                display: 'inline-flex', alignItems: 'center', gap: '8px',
+                padding: '11px 16px', borderRadius: '12px',
+                background: 'rgba(34,197,94,0.12)', color: 'var(--primary)',
+                fontSize: '14px', fontWeight: '700',
+              }}>
+                <Lock size={14} /> Whole turf · 12 players
               </div>
               <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '8px' }}>
-                {form.classification === 'GROUP'
-                  ? 'A group match needs a whole free turf (12 players).'
-                  : `6v6 per turf · ${turfCount} turf${turfCount !== 1 ? 's' : ''} · up to ${slotCapacity} players per slot.`}
+                Offline bookings always reserve an entire free turf; partial sides cannot be blocked.
               </p>
             </div>
 

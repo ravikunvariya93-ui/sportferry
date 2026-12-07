@@ -621,7 +621,7 @@ export default function VenueDetailClient({ venue }) {
                         <button key={t} 
                           disabled={groupDisabled}
                           onClick={() => {
-                            updateForm(form.key, { classification: t, playersCount: t==='SOLO'?1:t==='TEAM'?3:12 });
+                            updateForm(form.key, { classification: t, playersCount: t==='SOLO'?1:t==='TEAM'?4:12 });
                             setBookingState('idle');
                           }}
                           style={{ 
@@ -643,7 +643,7 @@ export default function VenueDetailClient({ venue }) {
                   <select value={form.playersCount} onChange={e => { updateForm(form.key, { playersCount: +e.target.value }); setBookingState('idle'); }}
                     style={{ width: '100%', padding: '10px', borderRadius: '10px', background: 'var(--background)', border: '1px solid var(--glass-border)', fontWeight: '600', fontSize: '14px' }}>
                     {form.classification==='SOLO' && [1,2].map(n=><option key={n} value={n}>{n}</option>)}
-                    {form.classification==='TEAM' && [3,4,5,6].map(n=><option key={n} value={n}>{n}</option>)}
+                    {form.classification==='TEAM' && [4,5,6].map(n=><option key={n} value={n}>{n}</option>)}
                     {form.classification==='GROUP' && <option value={12}>12</option>}
                   </select>
                 </div>

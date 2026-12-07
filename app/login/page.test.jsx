@@ -88,29 +88,21 @@ describe('login page callbackUrl', () => {
 });
 
 describe('login page Google signup phone gate', () => {
-  it('asks for a mobile number before starting Google sign-in', () => {
+  it('starts Google sign-in without asking existing accounts for a mobile number', () => {
     setQuery('');
     render(<LoginPage />);
     fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
-    expect(screen.getByPlaceholderText('98765 43210')).toBeInTheDocument();
-    expect(signIn).not.toHaveBeenCalled();
+    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/' });
+    expect(screen.queryByPlaceholderText('98765 43210')).not.toBeInTheDocument();
   });
 
-  it('stores the validated number and continues to Google', () => {
-    setQuery('');
+  it('asks for a mobile number only when Google reports phone_required', async () => {
+    setQuery('?error=phone_required');
     render(<LoginPage />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
-    fireEvent.change(screen.getByPlaceholderText('98765 43210'), { target: { value: '9876543210' } });
+    const phone = await screen.findByPlaceholderText('98765 43210');
+    fireEvent.change(phone, { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: /confirm & continue/i }));
     expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/' });
     expect(document.cookie).toContain('sportferry_oauth_phone=%2B919876543210');
-  });
-
-  it('shows phone_required as a readable OAuth error', async () => {
-    setQuery('?error=phone_required');
-    render(<LoginPage />);
-    await waitFor(() => {
-      expect(screen.getByText(/enter your mobile number before continuing with google/i)).toBeInTheDocument();
-    });
   });
 });

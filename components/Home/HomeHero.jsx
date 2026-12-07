@@ -7,7 +7,7 @@ import styles from './HomeHero.module.css';
 
 const MODES = [
   { key: 'SOLO', Icon: User, title: 'Solo (1–2 players)', desc: 'Join as an individual or pair', color: '#16a34a', bg: 'rgba(34,197,94,0.16)' },
-  { key: 'TEAM', Icon: Users, title: 'Team (3–6 players)', desc: 'Book with your team', color: '#2563eb', bg: 'rgba(59,130,246,0.16)' },
+  { key: 'TEAM', Icon: Users, title: 'Team (4–6 players)', desc: 'Book with your team', color: '#2563eb', bg: 'rgba(59,130,246,0.16)' },
   { key: 'GROUP', Icon: Trophy, title: 'Group (12 players)', desc: 'Book the full turf (private game)', color: '#ea580c', bg: 'rgba(249,115,22,0.16)' },
 ];
 

@@ -84,7 +84,7 @@ export default function SettingsClient() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, display: 'flex', gap: '8px', alignItems: 'center' }}><ShieldCheck size={17} /> Booking Rules</h2>
             {[
-              ['Team Booking (3–6 players)', 'If a team of 3–6 players books on one side, the opposite side needs a team of the same size.'],
+              ['Team Booking (4–6 players)', 'If a team of 4–6 players books on one side, the opposite side needs a team of the same size.'],
               ['Solo Booking', `When ${CONFIRM_PLAYERS} players book on a turf, the game confirms regardless of sides.`],
               ['Group Booking', 'Book the entire turf for your group — no other players can join.'],
               ['No double booking', 'One shared calendar for online and offline bookings.'],

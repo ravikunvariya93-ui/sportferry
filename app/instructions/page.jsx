@@ -47,9 +47,9 @@ export default function InstructionsPage() {
           <InstructionCard icon={<Zap size={22} color="#22c55e" />} title="How Booking Works" color="#22c55e">
             <ul>
               <li>Browse venues and select your preferred date and time slot(s).</li>
-              <li>Choose your booking type: <strong>Solo</strong> (1-2 players), <strong>Team</strong> (3-6 players), or <strong>Group</strong> (full 12 players).</li>
+              <li>Choose your booking type: <strong>Solo</strong> (1-2 players), <strong>Team</strong> (4-6 players), or <strong>Group</strong> (full 12 players).</li>
               <li>You can select <strong>multiple time slots</strong> in a single booking.</li>
-              <li>Your booking stays <strong>PENDING</strong> until both teams have at least <strong>3 players each</strong>, then it auto-confirms.</li>
+              <li>Your booking stays <strong>PENDING</strong> until the turf has <strong>8 players in total</strong>, then it auto-confirms.</li>
             </ul>
           </InstructionCard>
 
@@ -113,8 +113,8 @@ export default function InstructionsPage() {
           <InstructionCard icon={<Clock size={22} color="#3b82f6" />} title="Booking Auto-Confirmation" color="#3b82f6">
             <ul>
               <li>Player bookings start as <strong>PENDING</strong>.</li>
-              <li>Once both teams in a slot have at least <strong>3 players each</strong>, all bookings in that slot are automatically confirmed.</li>
-              <li>You can also manually approve pending bookings from your dashboard.</li>
+              <li>Once the turf has <strong>8 players in total</strong>, all bookings in that slot are automatically confirmed.</li>
+              <li>Confirmation is automatic — there is no manual approval button.</li>
             </ul>
           </InstructionCard>
 

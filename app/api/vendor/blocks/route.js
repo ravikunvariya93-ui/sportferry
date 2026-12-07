@@ -4,11 +4,11 @@ import { apiError, forbidden, notFound, badRequest, conflict } from '@/lib/apiRe
 import dbConnect from '@/lib/mongodb';
 import BlockedSlot from '@/models/BlockedSlot';
 import Booking from '@/models/Booking';
-import { parseBookableSlot, isValidDateISO, istTodayISO, istDateToUTC } from '@/lib/ist';
+import { bookableStartTimes, isValidDateISO, istTodayISO, istDateToUTC } from '@/lib/ist';
 import { blocksForDate } from '@/lib/blockedSlots';
 import { turfCountOf } from '@/lib/capacity';
 import { ownedVenue, isValidObjectId } from '@/lib/vendorAuth';
-import { serializeDoc, serializeList } from '@/lib/serialize';
+import { serializeList } from '@/lib/serialize';
 
 const REASONS = ['MAINTENANCE', 'PRIVATE', 'TOURNAMENT'];
 
@@ -38,12 +38,12 @@ export async function POST(request) {
     if (!session) return forbidden();
 
     const body = await request.json();
-    const { venueId, date, slot, reason, note } = body;
+    const { venueId, date, reason, note } = body;
     const turf = Math.max(1, Math.floor(Number(body.turf)) || 1);
+    const slots = bookableStartTimes();
 
-    const times = parseBookableSlot(slot);
-    if (!times || !isValidDateISO(date) || date < istTodayISO()) {
-      return badRequest('A valid present or future date and 1-hour slot are required.');
+    if (!isValidDateISO(date) || date < istTodayISO()) {
+      return badRequest('A valid present or future date is required.');
     }
 
     await dbConnect();
@@ -57,26 +57,25 @@ export async function POST(request) {
       venue: venue._id,
       turf,
       date: istDateToUTC(date),
-      startTime: times.startTime,
-      endTime: times.endTime,
+      startTime: { $in: slots.map(s => s.startTime) },
       status: { $in: ['PENDING', 'CONFIRMED', 'PAYMENT_PENDING'] },
     });
     if (booked) {
-      return conflict('Cancel the existing booking on this turf and slot before blocking it.');
+      return conflict('Cancel the existing bookings on this turf and date before blocking it.');
     }
 
-    const block = await BlockedSlot.create({
+    await BlockedSlot.insertMany(slots.map(({ startTime, endTime }) => ({
       venue: venue._id,
       turf,
       date: new Date(`${date}T00:00:00.000Z`),
-      startTime: times.startTime,
-      endTime: times.endTime,
+      startTime,
+      endTime,
       reason: REASONS.includes(reason) ? reason : 'MAINTENANCE',
       note: (note || '').slice(0, 200),
       createdBy: session.user.id,
-    });
+    })), { ordered: false });
 
-    return NextResponse.json({ block: serializeDoc(block, { keepLegacyId: true }) }, { status: 201 });
+    return NextResponse.json({ ok: true, slotsBlocked: slots.length }, { status: 201 });
   } catch (error) {
     // Duplicate block for the same turf+slot is fine — treat it as success.
     if (error?.code === 11000) return NextResponse.json({ ok: true }, { status: 200 });

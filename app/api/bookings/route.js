@@ -6,7 +6,7 @@ import Venue from '@/models/Venue';
 import { auth } from '@/lib/auth';
 import crypto from 'crypto';
 import { getISTDayRange, istTodayISO, parseBookableSlot, isSlotPast, isValidDateISO } from '@/lib/ist';
-import { allocateBooking, turfCountOf, blockReason } from '@/lib/capacity';
+import { allocateBooking, turfCountOf, blockReason, PLAYERS_PER_SIDE } from '@/lib/capacity';
 import { runBookingTransaction, lockSlot, slotLockKey, BookingError } from '@/lib/bookingTransactions';
 import { COMMISSION_PERCENT } from '@/lib/constants';
 import { blockedTurfsInSlot } from '@/lib/blockedSlots';
@@ -63,6 +63,9 @@ export async function POST(request) {
     const playersCount = Math.floor(Number(rawPlayersCount));
     if (isNaN(playersCount) || playersCount < 1) {
       return badRequest('Invalid players count.');
+    }
+    if (bookingType === 'OFFLINE' && (classification !== 'GROUP' || playersCount !== PLAYERS_PER_SIDE * 2)) {
+      return badRequest('Offline bookings reserve a whole turf (12 players).');
     }
 
     const bookingDate = bookingDateFor(date);

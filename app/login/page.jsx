@@ -46,7 +46,10 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
 
     const code = params.get('error');
-    if (code) {
+    if (code === 'phone_required') {
+      setGooglePhoneOpen(true);
+      setGoogleLoading(false);
+    } else if (code) {
       setError(OAUTH_ERRORS[code] || 'Sign-in failed. Please try again.');
       setGoogleLoading(false);
     }
@@ -90,7 +93,8 @@ export default function LoginPage() {
 
   const handleGoogleSignIn = () => {
     setError('');
-    setGooglePhoneOpen(true);
+    setGoogleLoading(true);
+    signIn('google', { callbackUrl: callbackUrl || '/' });
   };
 
   const handleGooglePhoneConfirm = (phone) => {

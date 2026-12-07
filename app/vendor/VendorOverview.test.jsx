@@ -5,6 +5,8 @@ import VendorOverview from './VendorOverview';
 const kpis = {
   totalBookings: 5,
   confirmedBookings: 2,
+  confirmedOnline: 1,
+  confirmedOffline: 1,
   pendingBookings: 1,
   players: 3,
   occupancy: 0,
@@ -14,11 +16,12 @@ const earnings = { net: 100, commissionPercent: 20 };
 afterEach(cleanup);
 
 describe('VendorOverview booking KPIs', () => {
-  it('shows confirmed, pending and total bookings as filtered links', () => {
+  it('shows confirmed online/offline, pending and total bookings as filtered links', () => {
     render(<VendorOverview kpis={kpis} earnings={earnings} />);
 
     const cases = [
-      ['Confirmed Bookings', '2', '/vendor/bookings?status=CONFIRMED'],
+      ['Confirmed Online', '1', '/vendor/bookings?status=CONFIRMED&bookingType=ONLINE'],
+      ['Confirmed Offline', '1', '/vendor/bookings?status=CONFIRMED&bookingType=OFFLINE'],
       ['Pending Bookings', '1', '/vendor/bookings?status=PENDING'],
       ['Total Bookings', '5', '/vendor/bookings'],
     ];
