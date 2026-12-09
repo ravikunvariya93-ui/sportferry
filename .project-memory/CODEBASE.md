@@ -76,5 +76,5 @@ test files: components/**/*.test.jsx and lib/*.test.js (30 suites, 210 tests)
 2. New API routes are **private by default** (middleware 401s) — add to the public allowlist in `middleware.js` if anonymous access is needed (precedent: commit `dd5e6a3` for venue availability).
 3. Don't call `new Date(dateStr)` for day boundaries — use `getISTDayRange`.
 4. `Venue.sportTypes` enum only allows `'Box Cricket'`.
-5. Capacity math (6/side, 12/slot, team-match rule) lives in **one** place: `lib/capacity.js` (`allocateBooking`) — used by both booking routes and the booking UIs. The auto-confirm rule lives in `lib/booking-utils.js` (`autoConfirmIfReady`). Change those, never a route's copy.
+5. Capacity math (6/side, 12/slot, team-match rule) lives in **one** place: `lib/capacity.js` (`allocateBooking`) — used by both booking routes and the booking UIs. `turfTabsForSlot` in the same module only lists data-bearing turfs plus the allocated fallback for the venue's view-only tabs; it never chooses a booking turf. The auto-confirm rule lives in `lib/booking-utils.js` (`autoConfirmIfReady`). Change those, never a route's copy.
 6. List endpoints read `page`/`limit` through `lib/apiParams.js` (`parseListParams`) — a malformed `page` must fall back to 1, never reach Mongo as `NaN`.

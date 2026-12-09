@@ -136,10 +136,10 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                 <span style={{
                   position: 'absolute', top: 10, right: 10,
                   display: 'flex', alignItems: 'center', gap: 6,
-                  background: spotsLeft <= 3 ? '#ef4444' : '#22c55e',
-                  color: spotsLeft <= 3 ? '#fff' : '#06130a',
+                  background: spotsLeft <= 3 ? 'rgba(239,68,68,0.95)' : 'rgba(22,163,74,0.95)',
+                  color: '#fff',
                   padding: '6px 18px', borderRadius: '100px', minWidth: 96,
-                  fontSize: 11, fontWeight: 800, lineHeight: 1.25,
+                  fontSize: 11, fontWeight: 800, lineHeight: 1.25, backdropFilter: 'blur(4px)',
                 }}>
                   <Users size={14} style={{ flexShrink: 0 }} />
                   <span style={{ whiteSpace: 'nowrap' }}>{turfCount}/{perTurfMax}</span>

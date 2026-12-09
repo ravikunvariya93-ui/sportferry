@@ -28,6 +28,8 @@
 - A team always takes a clean side — it never shares a side with individuals.
 - Individuals join the side that already holds individuals; a side opposite a team stays reserved for the opposing team.
 - Booking UI mirrors the server allocator (`allocateBooking`), so the slot grid, the "TEAM ONLY"/"TEAM SIZE" notes and the seat preview always match what the server will do.
+- The venue booking card has **view-only Turf tabs above the slot grid**: they list only turfs with bookings or an owner block (plus the allocated turf as fallback) and default to the allocator's turf. Slot buttons show joined players on the active turf only (`n/12`, not a slot-wide `n/24`). Switching tabs changes the displayed lineup and slot notes only — it never sends a turf preference, never sends a booking to the viewed turf, and never highlights "your seat" there. Changing date, slot, Booking Type or Players count resets the tab to the allocator's turf.
+- Venue URLs are shareable: `date`, `slot`, `type` and `players` are restored from query params and kept in sync when Booking Type or Players count changes (values are validated against `CLASSIFICATION_LIMITS`). Only the first booking form is represented in the URL; extra added slots stay local.
 
 **Total price** = `hourlyRateFor(venue, date, startTime) × playersCount ÷ 6` — the vendor's hourly rate is the price of one full 6-player side (₹1200 → ₹200/player). 6 players pay ₹1200; 12 players (two sides) pay ₹2400.
 

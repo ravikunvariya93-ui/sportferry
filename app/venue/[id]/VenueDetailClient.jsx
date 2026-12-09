@@ -8,10 +8,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import styles from './VenueDetail.module.css';
 import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, buildDateChips, formatDateDDMMYYYY } from '@/lib/ist';
-import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason } from '@/lib/capacity';
+import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason, turfTabsForSlot } from '@/lib/capacity';
 import { hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
 import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
 import { formatINR, initialsOf, titleCase } from '@/lib/format';
+import { bookingSelectionFromParams } from '@/lib/bookingInput';
 
 // A roster item covers as many seats as it has players — a team of 3 fills
 // three seats of its side, not one.
@@ -64,14 +65,24 @@ export default function VenueDetailClient({ venue }) {
   const paramDate = searchParams.get('date');
   const initialDate = paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : todayISO();
   const initialSlot = findSlotLabel(searchParams.get('slot'));
+  const initialSelection = bookingSelectionFromParams({
+    type: searchParams.get('type'),
+    players: searchParams.get('players'),
+  });
 
-  const newBookingForm = (selectedDate = todayISO(), selectedSlot = null) => ({
+  const newBookingForm = (
+    selectedDate = todayISO(),
+    selectedSlot = null,
+    classification = initialSelection.classification,
+    playersCount = initialSelection.playersCount,
+  ) => ({
     key: Math.random().toString(36).slice(2),
     selectedDate, // one date per booking
     selectedSlot, // one slot per booking
-    classification: 'SOLO',
-    playersCount: 1,
+    classification,
+    playersCount,
     preferredTeam: 'team1', // 'team1' | 'team2'
+    viewTurf: null, // view-only turf tab; never sent to the server
   });
   const [bookingForms, setBookingForms] = useState(() => [newBookingForm(initialDate, initialSlot)]);
   const [busyByDate, setBusyByDate] = useState({}); // { 'YYYY-MM-DD': slotStats } (shared)
@@ -106,8 +117,30 @@ export default function VenueDetailClient({ venue }) {
     router.replace(`/venue/${venue._id}`);
   }, [searchParams, router, draftKey, initialDate, venue._id]);
 
+  useEffect(() => {
+    if (searchParams.get('restore') === '1' || !bookingForms[0]) return;
+    const first = bookingForms[0];
+    const current = new URLSearchParams(searchParams.toString());
+    if (current.get('date') === first.selectedDate
+      && (current.get('slot') || '') === (first.selectedSlot || '')
+      && current.get('type') === first.classification
+      && current.get('players') === String(first.playersCount)) return;
+    const params = new URLSearchParams({
+      date: first.selectedDate,
+      type: first.classification,
+      players: String(first.playersCount),
+    });
+    if (first.selectedSlot) params.set('slot', first.selectedSlot);
+    router.replace(`/venue/${venue._id}?${params.toString()}`, { scroll: false });
+  }, [bookingForms, router, searchParams, venue._id]);
+
   const updateForm = (key, patch) => {
-    setBookingForms(prev => prev.map(f => f.key === key ? { ...f, ...patch } : f));
+    setBookingForms(prev => prev.map(f => {
+      if (f.key !== key) return f;
+      const resetsView = ['selectedDate', 'selectedSlot', 'classification', 'playersCount']
+        .some(k => Object.prototype.hasOwnProperty.call(patch, k));
+      return { ...f, ...patch, ...(resetsView ? { viewTurf: null } : {}) };
+    }));
   };
 
   /* ── Fetch slot availability for every date used by any booking ── */
@@ -237,7 +270,10 @@ export default function VenueDetailClient({ venue }) {
     const pending = stats.pending || 0;
     // The turf and side the server will place this booking on.
     const alloc = allocFor(form, iso, slotLabel);
-    const currentTurf = alloc.turf || 1;
+    const allocatedTurf = alloc.turf || 1;
+    const tabTurfs = turfTabsForSlot({ turfs: stats.turfs, turfCount, allocatedTurf });
+    const activeTurf = tabTurfs.includes(form.viewTurf) ? form.viewTurf : allocatedTurf;
+    const viewingOtherTurf = activeTurf !== allocatedTurf;
     const assignedKey = alloc.assignedSide === 2 ? 'team2' : alloc.assignedSide === 1 ? 'team1' : null;
     return (
       <div key={`${form.key}|${iso}|${slotLabel}`} className={styles.lineupEnter} style={{ padding: '20px 16px 16px', background: 'var(--background)', borderRadius: '16px', border: isPreview ? '1px dashed var(--glass-border)' : '1px solid var(--glass-border)', marginBottom: '12px', animationDelay: `${Math.min(animIdx, 6) * 110}ms` }}>
@@ -278,8 +314,9 @@ export default function VenueDetailClient({ venue }) {
         </div>
 
         {(() => {
-          const t = currentTurf;
-          const ts = turfMap[t] || { turf: t, total: 0, team1: 0, team2: 0, team1Slots: [], team2Slots: [] };
+          const t = activeTurf;
+          const ts = turfMap[t] || { turf: t, total: 0, joined: 0, pending: 0, team1: 0, team2: 0, team1Slots: [], team2Slots: [] };
+          const turfBlocked = Boolean(ts.blocked);
           return (
             <div key={t} style={{ border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '12px', marginBottom: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -288,6 +325,11 @@ export default function VenueDetailClient({ venue }) {
                   {ts.joined ?? ts.total ?? 0}/12{ts.pending ? ` · ${ts.pending} PAYMENT PENDING` : ''}
                 </span>
               </div>
+              {turfBlocked && (
+                <div className={styles.turfBlockedNotice}>
+                  {ts.blockReason || 'This turf is blocked by the venue owner.'}
+                </div>
+              )}
               {[
                 { key: 'team1', label: 'TEAM A', color: '#16a34a', light: 'rgba(22,163,74,0.12)', count: ts.team1 || 0, slotsArr: ts.team1Slots || [], teamSize: ts.team1Size ?? null },
                 { key: 'team2', label: 'TEAM B', color: '#3b82f6', light: 'rgba(59,130,246,0.12)', count: ts.team2 || 0, slotsArr: ts.team2Slots || [], teamSize: ts.team2Size ?? null },
@@ -301,8 +343,9 @@ export default function VenueDetailClient({ venue }) {
                   const displaySlots = groupSlot ? Array(sideCapacity).fill(groupSlot) : row.slotsArr;
                   const isPreferred = form.classification === 'GROUP'
                     || (assignedKey ? assignedKey === row.key : form.preferredTeam === row.key);
-                  const spotsToHighlight = !turfFull && isSelected && isPreferred ? (form.classification === 'GROUP' ? 6 : form.playersCount) : 0;
-                  const sideLocked = turfFull || isTeamSide
+                  const spotsToHighlight = !turfFull && !turfBlocked && !viewingOtherTurf && isSelected && isPreferred
+                    ? (form.classification === 'GROUP' ? 6 : form.playersCount) : 0;
+                  const sideLocked = turfBlocked || turfFull || isTeamSide
                     || (isReserved && !(form.classification === 'TEAM' && form.playersCount === oppositeTeamSize));
                   const seats = seatsFor(displaySlots);
           let highlighted = 0;
@@ -670,8 +713,38 @@ export default function VenueDetailClient({ venue }) {
                 const dayBusy = busyByDate[iso] || {};
                 const sel = form.selectedSlot;
                 const preview = sel || firstUpcomingFor(iso);
+                const previewStats = dayBusy[preview] || { turfs: [] };
+                const previewAlloc = allocFor(form, iso, preview);
+                const allocatedTurf = previewAlloc.turf || 1;
+                const formTabTurfs = turfTabsForSlot({ turfs: previewStats.turfs, turfCount, allocatedTurf });
+                const activeTurf = formTabTurfs.includes(form.viewTurf) ? form.viewTurf : allocatedTurf;
+                const viewingOtherTurf = activeTurf !== allocatedTurf;
                 return (
                   <div style={{ padding: '14px', background: 'var(--background)', borderRadius: '16px', border: '1px solid var(--glass-border)' }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Turfs</div>
+                    <div className={styles.tabsRow} style={{ marginBottom: 12 }}>
+                      {formTabTurfs.map((t) => {
+                        const turfStat = (previewStats.turfs || []).find(x => Number(x.turf) === t) || {};
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            className={`${styles.tab} ${activeTurf === t ? styles.activeTab : ''}`}
+                            onClick={() => updateForm(form.key, { viewTurf: t })}
+                            title={turfStat.blocked ? (turfStat.blockReason || 'Turf blocked') : `View turf ${t}`}
+                          >
+                            Turf {t}{turfStat.blocked ? <span className={styles.turfTabBlocked}> · blocked</span> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {viewingOtherTurf && (
+                      <div className={styles.turfViewNote}>
+                        {previewAlloc.error
+                          ? 'Viewing only — this slot cannot take this booking.'
+                          : `Viewing Turf ${activeTurf} — booking will be placed on Turf ${allocatedTurf}.`}
+                      </div>
+                    )}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <label style={{ fontSize: '13px', fontWeight: '800' }}>
                         Slots <span style={{ color: 'var(--muted)', fontWeight: '400' }}>• pick 1</span>
@@ -679,9 +752,9 @@ export default function VenueDetailClient({ venue }) {
                     </div>
                     <div className={styles.slotGrid}>
                       {slots.map(slot => {
-                        const stats = dayBusy[slot] || { total: 0, joined: 0, pending: 0 };
-                        const slotJoined = stats.joined ?? stats.total ?? 0;
-                        const slotPending = stats.pending || 0;
+                        const stats = dayBusy[slot] || { total: 0, joined: 0, pending: 0, turfs: [] };
+                        const activeTurfStat = (stats.turfs || []).find(t => Number(t.turf) === activeTurf);
+                        const activeJoined = activeTurfStat?.joined ?? activeTurfStat?.total ?? 0;
                         const hp = hasPassedFor(slot, iso);
                         const isSel = sel === slot;
                         // Same allocation the server runs — a slot can be
@@ -696,7 +769,7 @@ export default function VenueDetailClient({ venue }) {
                           : groupBlocked ? 'NO FREE TURF'
                           : reason ? (form.classification === 'TEAM' ? 'TEAM SIZE' : 'TEAM ONLY')
                           : alloc.error ? 'FULL'
-                          : `${slotJoined}/${slotCapacity}${slotPending ? ` · ${slotPending} PENDING` : ''}`;
+                          : `${activeJoined}/${PLAYERS_PER_SIDE * 2}`;
                         return (
                           <button key={slot} disabled={dis}
                             className={`${styles.slotBtn} ${isSel ? styles.slotBtnSelected : ''}`}
