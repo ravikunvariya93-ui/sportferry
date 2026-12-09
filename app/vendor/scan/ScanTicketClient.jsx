@@ -243,10 +243,9 @@ export default function ScanTicketClient() {
                   ))}
                 </div>
 
-                {booking.customerPhone && (
+                {booking.customerEmail && (
                   <div style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '16px' }}>
-                    Contact: <a href={`tel:${booking.customerPhone}`} style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>{booking.customerPhone}</a>
-                    {booking.customerEmail ? <> · <a href={`mailto:${booking.customerEmail}`} style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>{booking.customerEmail}</a></> : null}
+                    Email: <a href={`mailto:${booking.customerEmail}`} style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>{booking.customerEmail}</a>
                   </div>
                 )}
 

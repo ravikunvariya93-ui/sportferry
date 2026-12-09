@@ -2,7 +2,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Play } from 'lucide-react';
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/constants';
+import { SUPPORT_PHONE } from '@/lib/constants';
 import styles from './Footer.module.css';
 
 const SUPPORT_LINKS = [
@@ -44,7 +44,7 @@ export default function Footer() {
             {SUPPORT_LINKS.map(({ href, label }) => (
               <li key={href}><Link href={href} className={styles.link}>{label}</Link></li>
             ))}
-            <li><a href={`mailto:${SUPPORT_EMAIL}`} className={styles.link}>Contact</a></li>
+            <li><Link href="/contact" className={styles.link}>Contact</Link></li>
             <li><a href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`} className={styles.link}>Call {SUPPORT_PHONE}</a></li>
           </ul>
         </nav>

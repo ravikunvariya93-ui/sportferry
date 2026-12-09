@@ -17,7 +17,7 @@
 - **Secrets:** `.env*.local` gitignored; `scratch/` gitignored after incident `d3fd994`; `.env.example` contains no values.
 - **Uploads:** VENDOR/ADMIN only, image MIME check, 5MB cap, file-count cap, stored on Vercel Blob (not the app host).
 - **Input limits:** schema-level (maxlength, enums, min/max) + manual validation in handlers; refund amounts clamped 0–100; `pricePerHour` must be a positive number; bookable slots are restricted to one hour inside the 06:00–23:00 grid.
-- **Privacy:** the public availability API returns counts only to anonymous visitors (no names, no user ids); the e-ticket page requires a session and only the customer, the venue owner or an admin may open it.
+- **Privacy:** the public availability API returns counts only to anonymous visitors (no names, no user ids); the e-ticket page requires a session and only the customer, the venue owner or an admin may open it. Vendor booking/check-in APIs return the customer's name and email only — mobile numbers (including offline customer phones) are never sent to vendor screens.
 - **Accepted disclosure — `/players` directory:** name + city of players who have set a city is visible to any **signed-in** user (anonymous visitors are redirected to `/login`). Product decision, 2026-12-02: this is the intended "find players near you" behaviour, not a bug. No email, phone, role or booking data is exposed. Revisit only if a per-user visibility toggle is added to `User`.
 
 ## Known gaps (⚠ open)

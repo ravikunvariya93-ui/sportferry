@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { COMMISSION_PERCENT } from '@/lib/constants';
+import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import { Users, Building2, Shield, Clock, CreditCard, AlertTriangle, CheckCircle, Wallet, Info, Zap } from 'lucide-react';
 
 const TABS = [
@@ -18,11 +19,10 @@ export default function InstructionsPage() {
         <div style={{ display: 'inline-flex', padding: '10px', background: 'rgba(22,163,74,0.1)', borderRadius: '16px', marginBottom: '16px' }}>
           <Info size={32} color="var(--primary)" />
         </div>
-        <h1 style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1px', marginBottom: '8px' }}>Platform Guidelines</h1>
-        <p style={{ color: 'var(--muted)', fontSize: '16px' }}>Everything you need to know about using Sportferry</p>
+        <h1 style={{ fontSize: '36px', fontWeight: 800, letterSpacing: '-1px', marginBottom: '8px' }}>Platform Guidelines</h1>
+        <p style={{ color: 'var(--muted)', fontSize: '16px' }}>How booking, payment, and venue management work on Sportferry</p>
       </div>
 
-      {/* Tab Switcher */}
       <div style={{ display: 'flex', gap: '4px', background: 'var(--secondary)', borderRadius: '14px', padding: '4px', marginBottom: '40px' }}>
         {TABS.map(({ key, label, Icon }) => (
           <button
@@ -41,97 +41,88 @@ export default function InstructionsPage() {
         ))}
       </div>
 
-      {/* Player Instructions */}
       {activeTab === 'players' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <InstructionCard icon={<Zap size={22} color="#22c55e" />} title="How Booking Works" color="#22c55e">
+          <InstructionCard icon={<Zap size={22} color="#22c55e" />} title="How booking works" color="#22c55e">
             <ul>
-              <li>Browse venues and select your preferred date and time slot(s).</li>
-              <li>Choose your booking type: <strong>Solo</strong> (1-2 players), <strong>Team</strong> (4-6 players), or <strong>Group</strong> (full 12 players).</li>
-              <li>You can select <strong>multiple time slots</strong> in a single booking.</li>
-              <li>Your booking stays <strong>PENDING</strong> until the turf has <strong>8 players in total</strong>, then it auto-confirms.</li>
+              <li>Browse a venue, pick a date and a one-hour slot between 06:00 and 23:00 IST. Past slots cannot be booked.</li>
+              <li>Choose <strong>Solo</strong> (1–2 players), <strong>Team</strong> (4–6 players), or <strong>Group</strong> (exactly 12 players for the whole turf).</li>
+              <li>Multiple slots can be selected in one online booking request.</li>
+              <li>An online payment first creates a temporary hold. It becomes a booking only after Razorpay captures the payment; unpaid holds are deleted after 15 minutes.</li>
+              <li>A booking confirms automatically when its turf and slot reach <strong>{CONFIRM_PLAYERS} players in total</strong>, in any split (8v0, 6v2, 4v4, and so on). Counts are per turf, not across the whole venue.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<Shield size={22} color="#3b82f6" />} title="Cancellation Policy" color="#3b82f6">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
-              {[
-                { window: '24+ hours before', refund: '100%', color: '#22c55e', icon: '✅' },
-                { window: '12-24 hours before', refund: '50%', color: '#f59e0b', icon: '⚠️' },
-                { window: 'Under 12 hours', refund: '0%', color: '#ef4444', icon: '❌' },
-                { window: 'After slot starts', refund: 'Blocked', color: '#64748b', icon: '🚫' },
-              ].map(tier => (
-                <div key={tier.window} style={{ padding: '16px', background: 'var(--secondary)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                  <div style={{ fontSize: '20px', marginBottom: '8px' }}>{tier.icon}</div>
-                  <div style={{ fontSize: '13px', fontWeight: '700', color: tier.color, marginBottom: '4px' }}>{tier.refund} Refund</div>
-                  <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{tier.window}</div>
-                </div>
-              ))}
-            </div>
+          <InstructionCard icon={<Shield size={22} color="#3b82f6" />} title="Cancellation and refunds" color="#3b82f6">
+            <ul>
+              <li>24 hours or more before the slot: <strong>100% refund</strong>.</li>
+              <li>12–24 hours before: <strong>50% refund</strong>.</li>
+              <li>Less than 12 hours before: <strong>no refund</strong>.</li>
+              <li>After the slot starts: cancellation is blocked.</li>
+              <li>If a pending game stays underfilled until the slot passes, it is cancelled automatically and fully refunded. There is no separate no-show penalty.</li>
+            </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<CheckCircle size={22} color="#10b981" />} title="Rules & Etiquette" color="#10b981">
+          <InstructionCard icon={<CheckCircle size={22} color="#10b981" />} title="Rules and etiquette" color="#10b981">
             <ul>
-              <li>Wear <strong>non-marking shoes</strong> only on the turf.</li>
-              <li>Arrive at least 10 minutes before your slot time.</li>
+              <li>Wear non-marking shoes on the turf.</li>
+              <li>Arrive at least 10 minutes before your slot.</li>
               <li>Respect fellow players and venue staff.</li>
-              <li>No food or drinks on the playing surface.</li>
-              <li>Report any equipment damage to the venue immediately.</li>
+              <li>Keep food and drinks off the playing surface.</li>
+              <li>Report equipment damage to the venue immediately.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<CreditCard size={22} color="#8b5cf6" />} title="Payment & Refunds" color="#8b5cf6">
+          <InstructionCard icon={<CreditCard size={22} color="#8b5cf6" />} title="Payments and refund status" color="#8b5cf6">
             <ul>
-              <li>All payments are processed securely online.</li>
-              <li>Refunds are credited within <strong>5-7 business days</strong> to your original payment method.</li>
-              <li>Group bookings (12 players) require full slot payment.</li>
+              <li>The hourly rate is the price of one full six-player side. Your charge is pro-rated by your player count after discounts and offers.</li>
+              <li>A Group booking pays for the full twelve-player turf.</li>
+              <li>A refund is shown as refunded only after Razorpay confirms completion. Failed attempts are retried automatically; see the full policy for status meanings.</li>
             </ul>
           </InstructionCard>
         </div>
       )}
 
-      {/* Vendor Instructions */}
       {activeTab === 'vendors' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <InstructionCard icon={<Wallet size={22} color="#10b981" />} title="Commission Structure" color="#10b981">
+          <InstructionCard icon={<Wallet size={22} color="#10b981" />} title="Commission" color="#10b981">
             <ul>
-              <li>Sportferry charges a <strong>{COMMISSION_PERCENT}% platform commission</strong> on every confirmed online booking.</li>
-              <li>You receive <strong>{100 - COMMISSION_PERCENT}%</strong> of the booking amount.</li>
-              <li>Offline bookings (walk-ins) are not charged commission.</li>
-              <li>Commission is automatically deducted — no manual action needed.</li>
+              <li>Sportferry records a <strong>{COMMISSION_PERCENT}% commission</strong> on confirmed online bookings.</li>
+              <li>The commission is snapshotted on each booking at creation, so later price changes do not rewrite past bookings.</li>
+              <li>Walk-in bookings recorded by the venue owner carry no online payment and no commission.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<AlertTriangle size={22} color="#f59e0b" />} title="Cancellation Policy (Vendors)" color="#f59e0b">
+          <InstructionCard icon={<AlertTriangle size={22} color="#f59e0b" />} title="Cancellations" color="#f59e0b">
             <ul>
-              <li><strong>Vendors cannot cancel bookings.</strong> This ensures trust and reliability for players.</li>
-              <li>If an emergency occurs, contact the <strong>admin team</strong> for assistance.</li>
-              <li>Admin-initiated cancellations give players a 100% refund.</li>
+              <li><strong>Venue owners cannot cancel player bookings.</strong> If an emergency prevents hosting, contact support.</li>
+              <li>Administrator cancellations give the player a 100% refund and record a reason.</li>
+              <li>Pending bookings that remain underfilled when the slot passes are cancelled and fully refunded automatically.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<Clock size={22} color="#3b82f6" />} title="Booking Auto-Confirmation" color="#3b82f6">
+          <InstructionCard icon={<Clock size={22} color="#3b82f6" />} title="Booking confirmation" color="#3b82f6">
             <ul>
-              <li>Player bookings start as <strong>PENDING</strong>.</li>
-              <li>Once the turf has <strong>8 players in total</strong>, all bookings in that slot are automatically confirmed.</li>
-              <li>Confirmation is automatic — there is no manual approval button.</li>
+              <li>Online bookings start as pending until payment is captured and the turf reaches {CONFIRM_PLAYERS} players.</li>
+              <li>Confirmation is automatic per turf and slot — there is no manual approve button.</li>
+              <li>Administrators can switch auto-confirmation off, in which case bookings stay pending.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<CreditCard size={22} color="#8b5cf6" />} title="Monthly Withdrawals" color="#8b5cf6">
+          <InstructionCard icon={<CreditCard size={22} color="#8b5cf6" />} title="Withdrawals" color="#8b5cf6">
             <ul>
-              <li>You can request <strong>one withdrawal per month</strong> from your dashboard.</li>
-              <li>Withdrawal amount = Total confirmed earnings − {COMMISSION_PERCENT}% commission − previously withdrawn amounts.</li>
-              <li>Admin reviews and processes withdrawal requests.</li>
-              <li>Payouts are typically completed within <strong>7-10 business days</strong>.</li>
+              <li>Request one withdrawal per IST calendar month from your dashboard.</li>
+              <li>The available amount is confirmed online gross minus recorded commission and already settled amounts.</li>
+              <li>Requests move through Pending, Processing, and Completed or Rejected. Bank transfer happens outside Sportferry.</li>
             </ul>
           </InstructionCard>
 
-          <InstructionCard icon={<Building2 size={22} color="#06b6d4" />} title="Venue Management" color="#06b6d4">
+          <InstructionCard icon={<Building2 size={22} color="#06b6d4" />} title="Venue management" color="#06b6d4">
             <ul>
-              <li>Keep your venue details up to date (photos, amenities, pricing).</li>
-              <li>Use the <strong>Offline Booking</strong> feature for walk-in customers to block slots.</li>
-              <li>Monitor your dashboard for booking activity and earnings.</li>
+              <li>Keep venue details, photos, amenities, turf counts, and pricing current. New venues require admin approval before going public.</li>
+              <li>Use Offline Booking for a walk-in group of exactly 12 players; it blocks the whole turf for the slot.</li>
+              <li>Block a turf for maintenance, private use, or a tournament only when it has no live bookings that date.</li>
+              <li>A venue cannot be deleted while it has live bookings.</li>
             </ul>
           </InstructionCard>
         </div>

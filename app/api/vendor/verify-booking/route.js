@@ -8,10 +8,18 @@ import { istTodayISO, slotStartInstant } from '@/lib/ist';
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
-function parseBookingId(code) {
+export function parseBookingId(code) {
   if (!code) return null;
   const value = String(code).trim();
-  return ID_RE.test(value) ? value : null;
+  if (ID_RE.test(value)) return value;
+  try {
+    const url = new URL(value);
+    const match = url.pathname.match(/\/bookings\/([a-f\d]{24})(?:\/|$)/i);
+    if (match && ID_RE.test(match[1])) return match[1];
+  } catch {
+    // Not a URL — fall through to the invalid-code verdict.
+  }
+  return null;
 }
 
 export async function POST(request) {
@@ -31,7 +39,7 @@ export async function POST(request) {
 
     const booking = await Booking.findById(id)
       .populate('venue', 'name area city owner')
-      .populate('user', 'name email phone')
+      .populate('user', 'name email')
       .lean();
 
     if (!booking) {
@@ -83,7 +91,6 @@ export async function POST(request) {
         : 'Venue',
       customerName: booking.user?.name || booking.offlineCustomerName || 'Walk-in',
       customerEmail: booking.user?.email || '',
-      customerPhone: booking.user?.phone || booking.offlineCustomerPhone || '',
       dateISO,
       startTime: booking.startTime,
       endTime: booking.endTime,

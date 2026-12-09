@@ -18,7 +18,7 @@ app/                    # App Router
   explore/  play-now/  players/  bookings/  profile/  profile/[id]/
   venue/[id]/            # Venue detail + booking UI
   login/  register/
-  cancellation-policy/  instructions/  debug/
+  cancellation-policy/  contact/  help-center/  instructions/  privacy-policy/  terms-of-service/  debug/
 components/              # Colocated *.jsx + *.module.css
   Header/ (MobileHeader, LocationPill, CitySync)  LocationModal/
   Sidebar/  MobileNav/  Footer/
