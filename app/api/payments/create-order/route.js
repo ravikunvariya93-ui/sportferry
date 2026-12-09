@@ -17,6 +17,7 @@ import { sharedRateLimit as rateLimit } from '@/lib/rateLimit';
 import { getRazorpay, isRazorpayConfigured } from '@/lib/razorpay';
 import { commissionOf } from '@/lib/payouts';
 import { bookingDateFor, classificationLimitError, normalizeClassification, normalizePlayersCount } from '@/lib/bookingInput';
+import { cleanupExpiredPayments } from '@/lib/booking-utils';
 
 export async function POST(request) {
   try {
@@ -65,6 +66,7 @@ export async function POST(request) {
     }
 
     await dbConnect();
+    await cleanupExpiredPayments();
 
     const pricedVenue = await loadPricedVenue(venueId);
     if (!pricedVenue) {

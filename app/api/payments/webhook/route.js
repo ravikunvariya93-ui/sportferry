@@ -37,13 +37,9 @@ async function reconcileRefundEvent(event) {
   const update = refundUpdateForEvent(event);
   if (!update) return { ok: true, ignored: 'no refund identity' };
 
-  const result = await Booking.findOneAndUpdate(
-    update.condition,
-    { $set: update.set },
-    { new: true }
-  );
-  return result
-    ? { ok: true, action: 'reconciled', status: update.status }
+  const result = await Booking.updateMany(update.condition, { $set: update.set });
+  return result.matchedCount > 0
+    ? { ok: true, action: 'reconciled', status: update.status, count: result.matchedCount }
     : { ok: true, ignored: 'no booking for refund' };
 }
 

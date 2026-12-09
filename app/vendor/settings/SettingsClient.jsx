@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/clientApi';
-import { COMMISSION_PERCENT, SUPPORT_EMAIL } from '@/lib/constants';
+import { COMMISSION_PERCENT, SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/constants';
 import { CONFIRM_PLAYERS } from '@/lib/capacity';
 import Link from 'next/link';
 import { Settings, Bell, ShieldCheck, LifeBuoy, CheckCircle2 } from 'lucide-react';
@@ -102,7 +102,7 @@ export default function SettingsClient() {
         {tab === 'Support' && (
           <form onSubmit={submitTicket} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, display: 'flex', gap: '8px', alignItems: 'center' }}><LifeBuoy size={17} /> Contact support</h2>
-            <div style={{ fontSize: '12.5px', color: 'var(--muted)' }}>{SUPPORT_EMAIL} · +91 98765 43210 · Mumbai, Maharashtra</div>
+            <div style={{ fontSize: '12.5px', color: 'var(--muted)' }}>{SUPPORT_EMAIL} · {SUPPORT_PHONE} · Mumbai, Maharashtra</div>
             <input style={fieldStyle} placeholder="Subject *" value={ticket.subject} onChange={e => setTicket(p => ({ ...p, subject: e.target.value }))} />
             <textarea style={{ ...fieldStyle, minHeight: '100px' }} placeholder="Tell us what happened *" value={ticket.body} onChange={e => setTicket(p => ({ ...p, body: e.target.value }))} />
             <select style={fieldStyle} value={ticket.priority} onChange={e => setTicket(p => ({ ...p, priority: e.target.value }))}>

@@ -108,11 +108,26 @@ export async function PATCH(request) {
     for (const doc of docs) {
       const claimed = await claimBooking(
         { _id: doc._id, status: { $in: ['PENDING', 'CONFIRMED'] } },
-        { status: 'CANCELLED' }
+        { status: 'CANCELLED', refundStatus: 'PENDING' }
       );
       if (!claimed) continue;
-      await applyCancellation(doc, { cancelledBy: 'ADMIN', reason: 'Game cancelled by admin' });
-      await doc.save();
+      await applyCancellation(claimed, { cancelledBy: 'ADMIN', reason: 'Game cancelled by admin' });
+      await Booking.findByIdAndUpdate(claimed._id, {
+        $set: {
+          status: claimed.status,
+          cancelledBy: claimed.cancelledBy,
+          cancelledAt: claimed.cancelledAt,
+          cancellationReason: claimed.cancellationReason,
+          refundPercent: claimed.refundPercent,
+          refundAmount: claimed.refundAmount,
+          refundStatus: claimed.refundStatus,
+          refundError: claimed.refundError || null,
+          refundId: claimed.refundId || undefined,
+          refundAttempts: claimed.refundAttempts || 0,
+          refundLastAttemptAt: claimed.refundLastAttemptAt || null,
+          refundNextAttemptAt: claimed.refundNextAttemptAt || null,
+        },
+      });
     }
 
     return NextResponse.json({ ok: true, action });

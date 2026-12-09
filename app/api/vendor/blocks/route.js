@@ -4,7 +4,7 @@ import { apiError, forbidden, notFound, badRequest, conflict } from '@/lib/apiRe
 import dbConnect from '@/lib/mongodb';
 import BlockedSlot from '@/models/BlockedSlot';
 import Booking from '@/models/Booking';
-import { bookableStartTimes, isValidDateISO, istTodayISO, istDateToUTC } from '@/lib/ist';
+import { bookableStartTimes, slotEndTime, isValidDateISO, istTodayISO, istDateToUTC } from '@/lib/ist';
 import { blocksForDate } from '@/lib/blockedSlots';
 import { turfCountOf } from '@/lib/capacity';
 import { ownedVenue, isValidObjectId } from '@/lib/vendorAuth';
@@ -40,7 +40,7 @@ export async function POST(request) {
     const body = await request.json();
     const { venueId, date, reason, note } = body;
     const turf = Math.max(1, Math.floor(Number(body.turf)) || 1);
-    const slots = bookableStartTimes();
+    const slots = bookableStartTimes().map(startTime => ({ startTime, endTime: slotEndTime(startTime) }));
 
     if (!isValidDateISO(date) || date < istTodayISO()) {
       return badRequest('A valid present or future date is required.');

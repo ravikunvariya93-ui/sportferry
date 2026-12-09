@@ -5,13 +5,13 @@ import Booking from '@/models/Booking';
 import { getISTDayRange, formatToAMPM, isSlotPast, isValidDateISO } from '@/lib/ist';
 
 import { blocksForDate, overlayBlockedTurfs } from '@/lib/blockedSlots';
-import { releaseExpiredPendingBookings } from '@/lib/booking-utils';
+import { releaseExpiredPendingBookings, cleanupExpiredPayments } from '@/lib/booking-utils';
 import { auth } from '@/lib/auth';
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
 
 const emptyTurf = (turf) => ({
-  turf, total: 0, team1: 0, team2: 0, hasSolo: false, soloSide: null, team1Slots: [], team2Slots: [],
+  turf, total: 0, joined: 0, pending: 0, team1: 0, team2: 0, hasSolo: false, soloSide: null, team1Slots: [], team2Slots: [],
   team1Size: null, team2Size: null,
 });
 
@@ -35,6 +35,7 @@ export async function GET(request, { params }) {
     await dbConnect();
 
     // Expired PENDING bookings must not hold a slot or appear as a game.
+    await cleanupExpiredPayments();
     await releaseExpiredPendingBookings({ venue: venueId });
 
 
@@ -68,7 +69,7 @@ export async function GET(request, { params }) {
       const slotKey = `${formatToAMPM(b.startTime)} – ${formatToAMPM(b.endTime)}`;
       if (!slotStats[slotKey]) {
         slotStats[slotKey] = {
-          total: 0, team1: 0, team2: 0,
+          total: 0, joined: 0, pending: 0, team1: 0, team2: 0,
           hasSolo: false, soloSide: null,
           team1Slots: [], team2Slots: [],
           turfs: [],
@@ -87,6 +88,7 @@ export async function GET(request, { params }) {
         name: isAuthenticated ? (b.user?.name || 'Reserved') : 'Booked',
         count: b.playersCount,
         type: b.classification,
+        paymentPending: b.status === 'PAYMENT_PENDING',
       };
 
       const side = b.teamSide === 2 ? 'team2' : 'team1';
@@ -99,6 +101,14 @@ export async function GET(request, { params }) {
       ts[side] += b.playersCount;
       ts[slotsKey].push(rosterItem);
       ts.total += b.playersCount;
+
+      if (b.status === 'PAYMENT_PENDING') {
+        s.pending += b.playersCount;
+        ts.pending += b.playersCount;
+      } else {
+        s.joined += b.playersCount;
+        ts.joined += b.playersCount;
+      }
 
       if (b.classification === 'SOLO') {
         s.hasSolo = true; s.soloSide = b.teamSide;

@@ -227,12 +227,14 @@ export default function VenueDetailClient({ venue }) {
   /* ── BookMyShow-style lineup block for one date+slot cell ── */
   // animIdx staggers entrance so 2nd, 3rd… lineups cascade in visibly
   const renderLineup = (form, iso, slotLabel, isPreview, animIdx = 0) => {
-    const stats = busyByDate[iso]?.[slotLabel] || { total: 0, turfs: [] };
+    const stats = busyByDate[iso]?.[slotLabel] || { total: 0, joined: 0, pending: 0, turfs: [] };
     const turfMap = {};
     (stats.turfs || []).forEach(t => { turfMap[t.turf] = t; });
     const groupSlot = [...(stats.team1Slots || []), ...(stats.team2Slots || [])].find(s => s.type === 'GROUP');
     const isSelected = form.selectedSlot === slotLabel;
     const past = hasPassedFor(slotLabel, iso);
+    const joined = stats.joined ?? stats.total ?? 0;
+    const pending = stats.pending || 0;
     // The turf and side the server will place this booking on.
     const alloc = allocFor(form, iso, slotLabel);
     const currentTurf = alloc.turf || 1;
@@ -246,7 +248,10 @@ export default function VenueDetailClient({ venue }) {
             {isPreview && <span style={{ fontSize: '10px', fontWeight: '700', color: 'var(--muted)', background: 'var(--secondary)', padding: '3px 10px', borderRadius: '100px' }}>PREVIEW — tap a seat to add</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--primary)' }}>{stats.total || 0}/{slotCapacity} JOINED</span>
+            <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--primary)' }}>{joined}/{slotCapacity} JOINED</span>
+            {pending > 0 && (
+              <span style={{ fontSize: '11px', fontWeight: '800', color: '#b45309' }}>{pending} PAYMENT PENDING</span>
+            )}
             {isSelected && (
               <button onClick={() => { updateForm(form.key, { selectedSlot: null }); setBookingState('idle'); }} title="Remove this slot"
                 style={{ background: 'none', border: '1px solid var(--glass-border)', borderRadius: '8px', cursor: 'pointer', color: 'var(--muted)', fontSize: '12px', padding: '2px 8px', fontFamily: 'inherit' }}>✕</button>
@@ -265,6 +270,11 @@ export default function VenueDetailClient({ venue }) {
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '18px', height: '16px', borderRadius: '5px 5px 3px 3px', background: '#d1d5db', border: '1.5px solid #d1d5db', display: 'inline-block' }} /> Booked
           </span>
+          {pending > 0 && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ width: '18px', height: '16px', borderRadius: '5px 5px 3px 3px', background: '#fbbf24', border: '1.5px solid #fbbf24', display: 'inline-block' }} /> Payment pending
+            </span>
+          )}
         </div>
 
         {(() => {
@@ -274,7 +284,9 @@ export default function VenueDetailClient({ venue }) {
             <div key={t} style={{ border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '12px', marginBottom: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.5px' }}>TURF {t}{turfCount > 1 ? ` of ${turfCount}` : ''}</span>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--muted)' }}>{ts.total}/12</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--muted)' }}>
+                  {ts.joined ?? ts.total ?? 0}/12{ts.pending ? ` · ${ts.pending} PAYMENT PENDING` : ''}
+                </span>
               </div>
               {[
                 { key: 'team1', label: 'TEAM A', color: '#16a34a', light: 'rgba(22,163,74,0.12)', count: ts.team1 || 0, slotsArr: ts.team1Slots || [], teamSize: ts.team1Size ?? null },
@@ -330,18 +342,21 @@ export default function VenueDetailClient({ venue }) {
                       fontSize: '14px', fontWeight: '800', textDecoration: 'none',
                     };
                     // No user id (anonymous visitor) — a plain seat, not a link.
+                    const pendingSeatStyle = p.paymentPending
+                      ? { ...seatStyle, background: '#fbbf24', borderColor: '#fbbf24', color: '#78350f' }
+                      : seatStyle;
                     if (!p.userId) {
                       return (
-                        <div key={i} title={p.name} style={seatStyle}>
-                          {initialsOf(p.name, 'B')}
+                        <div key={i} title={p.paymentPending ? 'Payment pending' : p.name} style={pendingSeatStyle}>
+                          {p.paymentPending ? 'P' : initialsOf(p.name, 'B')}
                         </div>
                       );
                     }
                     return (
-                      <Link key={i} href={`/profile/${p.userId}`} title={p.name}
+                      <Link key={i} href={`/profile/${p.userId}`} title={p.paymentPending ? 'Payment pending' : p.name}
                         onClick={(e) => e.stopPropagation()}
-                        style={seatStyle}>
-                        {initialsOf(p.name, 'M')}
+                        style={pendingSeatStyle}>
+                        {p.paymentPending ? 'P' : initialsOf(p.name, 'M')}
                       </Link>
                     );
                   }
@@ -664,7 +679,9 @@ export default function VenueDetailClient({ venue }) {
                     </div>
                     <div className={styles.slotGrid}>
                       {slots.map(slot => {
-                        const stats = dayBusy[slot] || { total: 0 };
+                        const stats = dayBusy[slot] || { total: 0, joined: 0, pending: 0 };
+                        const slotJoined = stats.joined ?? stats.total ?? 0;
+                        const slotPending = stats.pending || 0;
                         const hp = hasPassedFor(slot, iso);
                         const isSel = sel === slot;
                         // Same allocation the server runs — a slot can be
@@ -679,7 +696,7 @@ export default function VenueDetailClient({ venue }) {
                           : groupBlocked ? 'NO FREE TURF'
                           : reason ? (form.classification === 'TEAM' ? 'TEAM SIZE' : 'TEAM ONLY')
                           : alloc.error ? 'FULL'
-                          : `${stats.total}/${slotCapacity}`;
+                          : `${slotJoined}/${slotCapacity}${slotPending ? ` · ${slotPending} PENDING` : ''}`;
                         return (
                           <button key={slot} disabled={dis}
                             className={`${styles.slotBtn} ${isSel ? styles.slotBtnSelected : ''}`}

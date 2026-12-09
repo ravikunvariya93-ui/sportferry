@@ -31,6 +31,10 @@ export default function BlockTurfClient({ venues }) {
 
   const venue = venues.find(v => v.id === venueId);
   const turfs = venue?.turfs || [];
+  const blockedTurfGroups = [...new Set(blocks.map(b => b.turf))].map(turf => ({
+    turf,
+    slots: blocks.filter(b => b.turf === turf),
+  }));
 
   const loadBlocks = useCallback(async () => {
     if (!venueId || !form.date) return;
@@ -41,11 +45,21 @@ export default function BlockTurfClient({ venues }) {
 
   useEffect(() => { loadBlocks(); }, [loadBlocks]);
 
-  const releaseBlock = async (id) => {
-    if (!window.confirm('Release this block?')) return;
-    const res = await apiFetch(`/api/vendor/blocks?id=${id}`, { method: 'DELETE' });
-    if (res.ok) loadBlocks();
-    else setError('Could not release that block.');
+  const releaseBlocks = async (ids) => {
+    if (!window.confirm(`Release ${ids.length} blocked slots for this turf and date?`)) return;
+    setLoading(true);
+    setError('');
+    try {
+      for (const id of ids) {
+        const res = await apiFetch(`/api/vendor/blocks?id=${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Release failed');
+      }
+      await loadBlocks();
+    } catch {
+      setError('Could not release that block.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const changeVenue = (id) => {
@@ -158,20 +172,27 @@ export default function BlockTurfClient({ venues }) {
         {blocks.length === 0 ? (
           <div style={{ color: 'var(--muted)', fontSize: '13px' }}>No turfs are blocked on this date.</div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {blocks.map(b => (
-              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', borderRadius: '10px', background: 'var(--secondary)', border: '1px solid var(--glass-border)', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: '180px' }}>
-                  <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Turf {b.turf} · {formatSlotLabel(b.startTime, b.endTime)}</div>
-                  <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                    {REASONS.find(r => r.value === b.reason)?.label || b.reason}{b.note ? ` · ${b.note}` : ''}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {blockedTurfGroups.map(group => {
+              const first = group.slots[0];
+              const last = group.slots[group.slots.length - 1];
+              return (
+                <div key={group.turf} style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--secondary)', border: '1px solid var(--glass-border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: '180px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Turf {group.turf} · whole date</div>
+                      <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                        {group.slots.length} slots · {formatSlotLabel(first.startTime, first.endTime)} to {formatSlotLabel(last.startTime, last.endTime)}
+                        {first.note ? ` · ${first.note}` : ''}
+                      </div>
+                    </div>
+                    <button type="button" disabled={loading} onClick={() => releaseBlocks(group.slots.map(b => b.id))} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 12px', borderRadius: '9px', border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                      <Trash2 size={13} /> Release whole date
+                    </button>
                   </div>
                 </div>
-                <button type="button" onClick={() => releaseBlock(b.id)} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 12px', borderRadius: '9px', border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  <Trash2 size={13} /> Release
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

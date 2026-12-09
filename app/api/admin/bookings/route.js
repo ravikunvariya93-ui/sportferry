@@ -180,7 +180,7 @@ export async function PATCH(request) {
         }, { status: 400 });
       }
       // Claim first: two concurrent cancels must never execute the same refund.
-      const claimed = await claimCancelled(booking._id);
+      const claimed = await claimCancelled(booking._id, { refundStatus: 'PENDING' });
       if (!claimed) return conflict('Booking is already cancelled');
 
       // Cancels, records the 100% admin refund and executes it against Razorpay.

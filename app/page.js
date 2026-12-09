@@ -8,10 +8,11 @@ import HomeHero from '@/components/Home/HomeHero';
 import BookingRules from '@/components/Home/BookingRules';
 import TonightsGames from '@/components/Home/TonightsGames';
 import FeaturedVenues from '@/components/Home/FeaturedVenues';
-import { getISTDayRange, istTodayISO, SLOT_LABELS, isSlotLabelPast, parseSlot } from '@/lib/ist';
-import { slotCapacityFor, openSeatsFor } from '@/lib/capacity';
+import { getISTDayRange, istTodayISO, istDateISO, slotStartInstant, parseSlot, firstUpcomingSlotLabel } from '@/lib/ist';
+import { slotCapacityFor } from '@/lib/capacity';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import { attachActiveOffers } from '@/lib/venueOffers';
+import { cleanupExpiredPayments } from '@/lib/booking-utils';
 
 // Public listing data is identical for every visitor — cache it for a minute
 // instead of querying Mongo on every pageview. Writes invalidate via revalidateTag.
@@ -35,23 +36,31 @@ export default async function Home() {
 
   // Games are live data, so only that query runs per request.
   await dbConnect();
-  const todayDateString = istTodayISO();
-  const { startUTC: todayStart, endUTC: todayEnd } = getISTDayRange(todayDateString);
+  await cleanupExpiredPayments();
+  const now = new Date();
+  const todayDateString = istTodayISO(now);
+  const tomorrowDateString = istDateISO(1, now);
+  const { startUTC: todayStart } = getISTDayRange(todayDateString);
+  const { endUTC: tomorrowEnd } = getISTDayRange(tomorrowDateString);
+  const windowEnd = now.getTime() + 24 * 60 * 60 * 1000;
 
-  // Only TODAY's games: grouping a slot label across two dates would double-count
-  // "joined" and under-report the venue's remaining spots.
-  const todayBookings = await Booking.find({
-    date: { $gte: todayStart, $lte: todayEnd },
-    status: { $ne: 'CANCELLED' },
+  // Today + tomorrow: a 24-hour window can cross IST midnight. Group by date
+  // as well as slot so the same label on two days never double-counts "joined".
+  // Payment holds are not players yet — only PENDING/CONFIRMED bookings count.
+  const upcomingBookings = await Booking.find({
+    date: { $gte: todayStart, $lte: tomorrowEnd },
+    status: { $in: ['PENDING', 'CONFIRMED'] },
   }).lean();
 
   const venueSlotMap = {};
-  for (const b of todayBookings) {
+  for (const b of upcomingBookings) {
     const vid = b.venue.toString();
-    const key = `${vid}::${b.startTime}::${b.endTime}`;
+    const dateISO = istDateISO(0, new Date(b.date));
+    const key = `${vid}::${dateISO}::${b.startTime}::${b.endTime}`;
     if (!venueSlotMap[key]) {
       venueSlotMap[key] = {
         venueId: vid,
+        date: dateISO,
         startTime: b.startTime,
         endTime: b.endTime,
         bookings: [],
@@ -70,33 +79,47 @@ export default async function Home() {
 
   const venueGames = {};
   for (const slot of Object.values(venueSlotMap)) {
+    const slotStart = slotStartInstant(slot.date, slot.startTime).getTime();
+    if (slotStart < now.getTime() || slotStart > windowEnd) continue;
     if (!venueGames[slot.venueId]) venueGames[slot.venueId] = [];
     const totalJoined = slot.bookings.reduce((s, b) => s + b.playersCount, 0);
-    const maxPlayers = slotCapacityFor(turfsByVenue[slot.venueId]);
-    // Only the seats an individual could actually take — a team owns its side
-    // and the side opposite it is reserved for the opposing team.
-    const spotsLeft = openSeatsFor({ bookings: slot.bookings, turfCount: turfsByVenue[slot.venueId] });
+    const turfCount = turfsByVenue[slot.venueId];
+    const turfPlayers = Array.from({ length: turfCount }, (_, i) => {
+      const turf = i + 1;
+      return slot.bookings
+        .filter(b => (Math.max(1, Number(b.turf) || 1)) === turf)
+        .reduce((s, b) => s + (Number(b.playersCount) || 0), 0);
+    });
+    const maxPlayers = slotCapacityFor(turfCount);
+    // Neutral vacancy: the home card has no booking type yet, so don't apply
+    // team-side reservation rules that belong to the venue's booking flow.
+    const spotsLeft = maxPlayers - totalJoined;
     venueGames[slot.venueId].push({
+      date: slot.date,
       startTime: slot.startTime,
       endTime: slot.endTime,
       joined: totalJoined,
       maxPlayers,
       spotsLeft,
+      turfPlayers,
     });
   }
 
-  // Every venue should show a joinable game, even with no bookings yet — so start
-  // one at the next upcoming slot (0 joined).
-  const nextSlot = parseSlot(SLOT_LABELS.find(l => !isSlotLabelPast(l, todayDateString)) || SLOT_LABELS[0]);
+  // Venues with no bookings in the window still get one joinable game at the
+  // next upcoming slot (0 joined), rolling to tomorrow after 23:00 IST.
+  const nextSlotDate = firstUpcomingSlotLabel(todayDateString, now) ? todayDateString : tomorrowDateString;
+  const nextSlot = parseSlot(firstUpcomingSlotLabel(nextSlotDate, now)) || { startTime: '06:00', endTime: '07:00' };
   for (const v of allVenues) {
     if (venueGames[v.id]?.length) continue;
     const maxPlayers = slotCapacityFor(turfsByVenue[v.id]);
     venueGames[v.id] = [{
+      date: nextSlotDate,
       startTime: nextSlot.startTime,
       endTime: nextSlot.endTime,
       joined: 0,
       maxPlayers,
       spotsLeft: maxPlayers,
+      turfPlayers: Array(turfsByVenue[v.id]).fill(0),
     }];
   }
 

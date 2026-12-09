@@ -76,40 +76,37 @@ export async function PATCH(request, { params }) {
 
     // Claim the booking atomically before asking Razorpay for a refund, so
     // two concurrent cancellations can never pay out twice.
-    const claimed = await claimCancelled(booking._id);
+    const refund = calculateRefund(booking, cancelledBy);
+    const cancelledAt = new Date();
+    const claimed = await claimCancelled(booking._id, { refundStatus: 'PENDING' });
     if (!claimed) {
       return conflict('Booking is already cancelled.');
     }
 
-    // Calculate refund
-    const refund = calculateRefund(booking, cancelledBy);
-
-    booking.status = 'CANCELLED';
-    booking.cancelledBy = cancelledBy;
-    booking.cancelledAt = new Date();
-    booking.cancellationReason = cancellationReason?.trim() || undefined;
-    booking.refundPercent = refund.refundPercent;
-    booking.refundAmount = refund.refundAmount;
-
-    // The refund is not a note in the DB — ask Razorpay to actually return
-    // the money. If it fails the slot still frees up, but the status records
-    // that the money is still owed.
-    const refundResult = await executeRefund(booking, refund.refundAmount);
-    Object.assign(booking, refundFieldsAfterAttempt(refundResult, booking.refundAttempts || 0));
+    const refundResult = await executeRefund(claimed, refund.refundAmount);
+    const saved = await Booking.findByIdAndUpdate(booking._id, {
+      $set: {
+        status: 'CANCELLED',
+        cancelledBy,
+        cancelledAt,
+        cancellationReason: cancellationReason?.trim() || undefined,
+        refundPercent: refund.refundPercent,
+        refundAmount: refund.refundAmount,
+        ...refundFieldsAfterAttempt(refundResult, claimed.refundAttempts || 0, cancelledAt),
+      },
+    }, { new: true });
     if (refundResult.status === 'FAILED') {
       console.error('[PATCH /api/bookings/[id]] refund failed', refundResult.error);
     }
 
-    await booking.save();
-
     return NextResponse.json({
       success: true,
-      status: booking.status,
+      status: saved?.status || 'CANCELLED',
       message: `Booking successfully ${status.toLowerCase()}.`,
-      refundPercent: booking.refundPercent ?? null,
-      refundAmount: booking.refundAmount ?? null,
-      refundStatus: booking.refundStatus ?? 'NONE',
-      cancelledBy: booking.cancelledBy ?? null,
+      refundPercent: saved?.refundPercent ?? null,
+      refundAmount: saved?.refundAmount ?? null,
+      refundStatus: saved?.refundStatus ?? 'NONE',
+      cancelledBy: saved?.cancelledBy ?? null,
     });
   } catch (error) {
     return apiError(error, 'PATCH /api/bookings/[id]', { message: 'Something went wrong. Please try again.' });

@@ -9,7 +9,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(null); // { text, devResetUrl }
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const d = await res.json();
-      if (res.ok) setMessage({ text: d.message, devResetUrl: d.devResetUrl });
+      if (res.ok) setMessage(d.message);
       else setError(d.message || 'Something went wrong.');
     } catch {
       setError('Network error. Please try again.');
@@ -65,18 +65,8 @@ export default function ForgotPasswordPage() {
           {message && (
             <div style={{ background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.2)', borderRadius: '10px', padding: '12px 14px', color: 'var(--primary)', fontSize: '13px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle2 size={16} style={{ flexShrink: 0 }} /> {message.text}
+                <CheckCircle2 size={16} style={{ flexShrink: 0 }} /> {message}
               </div>
-              {message.devResetUrl && (() => {
-                let href = message.devResetUrl;
-                try { const u = new URL(message.devResetUrl); href = u.pathname + u.search; } catch { /* keep as-is */ }
-                return (
-                  <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--muted)' }}>
-                    Email isn&apos;t set up on this server, so here&apos;s your link:{' '}
-                    <Link href={href} style={{ color: 'var(--primary)', fontWeight: '600' }}>Open reset link →</Link>
-                  </div>
-                );
-              })()}
             </div>
           )}
 

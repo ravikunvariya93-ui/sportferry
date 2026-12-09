@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, Clock, Users, ArrowRight } from 'lucide-react';
-import { formatSlotLabel, istHour, istTodayISO, isSlotPast, minutesUntilSlot, minutesUntilNextSlot } from '@/lib/ist';
+import { formatSlotLabel, formatStartsIn, istHour, istTodayISO, minutesUntilSlot, slotStartInstant } from '@/lib/ist';
 import { cityMatches, useSelectedCity } from '@/lib/location';
 import { displayPriceFor } from '@/lib/pricing';
 import { formatINR } from '@/lib/format';
@@ -29,13 +29,27 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
     return () => clearInterval(timer);
   }, []);
 
-  const maxJoined = (v) => Math.max(...(venueGames[v.id] || [{ joined: 0 }]).map(s => s.joined));
+  const inNext24Hours = (slot) => {
+    if (nowMs === null) return true;
+    const startsAt = slotStartInstant(slot.date || dateStr, slot.startTime).getTime();
+    return startsAt >= nowMs && startsAt <= nowMs + 24 * 60 * 60 * 1000;
+  };
+  const slotsFor = (v) => (venueGames[v.id] || []).filter(inNext24Hours);
+  const hasBookedGame = (v) => slotsFor(v).some(slot => slot.joined > 0);
+  const turfBooked = (slot) => Math.max(0, ...(slot.turfPlayers || [slot.joined || 0]));
+  const bestSlotFor = (slots) => slots.reduce(
+    (a, b) => (turfBooked(b) > turfBooked(a) || (turfBooked(b) === turfBooked(a) && b.joined > a.joined) ? b : a),
+    slots[0]
+  );
   const games = venues
-    .filter(v => venueGames[v.id] && venueGames[v.id].length > 0)
+    .filter(v => slotsFor(v).length > 0)
     .sort((a, b) => {
       const ra = nearbyCity && cityMatches(a.city, nearbyCity) ? 0 : 1;
       const rb = nearbyCity && cityMatches(b.city, nearbyCity) ? 0 : 1;
-      return ra - rb || maxJoined(b) - maxJoined(a);
+      const sa = bestSlotFor(slotsFor(a));
+      const sb = bestSlotFor(slotsFor(b));
+      return Number(hasBookedGame(b)) - Number(hasBookedGame(a))
+        || ra - rb || turfBooked(sb) - turfBooked(sa) || sb.joined - sa.joined;
     })
     .slice(0, 8);
 
@@ -67,24 +81,35 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
       ) : (
       <div style={{ display: 'flex', gap: '14px', overflowX: 'auto', paddingBottom: '8px', scrollbarWidth: 'none' }}>
         {games.map((v) => {
-          const slots = venueGames[v.id] || [];
-          const bestSlot = slots.reduce((a, b) => (a.joined > b.joined ? a : b), slots[0]);
-          const { startTime, endTime, joined, spotsLeft, maxPlayers = 12 } = bestSlot;
+          const slots = slotsFor(v);
+          const bestSlot = bestSlotFor(slots);
+          const slotDate = bestSlot.date || dateStr;
+          const { startTime, endTime, spotsLeft, maxPlayers = 12, turfPlayers } = bestSlot;
+          const perTurfMax = 2 * PLAYERS_PER_SIDE;
+          const bookedCounts = turfPlayers?.length
+            ? turfPlayers
+            : Array.from(
+              { length: Math.max(1, Math.round(maxPlayers / perTurfMax)) },
+              (_, i) => (i === 0 ? maxPlayers - spotsLeft : 0),
+            );
+          const bestTurfIndex = bookedCounts.reduce(
+            (best, count, i) => (count > bookedCounts[best] ? i : best),
+            0
+          );
+          const turfCount = Math.max(0, perTurfMax - (bookedCounts[bestTurfIndex] || 0));
           const timeLabel = formatSlotLabel(startTime, endTime);
-          const { finalPrice, basePrice, discountPct } = displayPriceFor(v, dateStr, startTime);
+          const { finalPrice, basePrice, discountPct } = displayPriceFor(v, slotDate, startTime);
           const perPlayerPrice = Math.round(finalPrice / PLAYERS_PER_SIDE);
           const perPlayerBase = Math.round(basePrice / PLAYERS_PER_SIDE);
           const now = nowMs === null ? null : new Date(nowMs);
-          const startsIn = now
-            ? (isSlotPast(dateStr, startTime, now) ? minutesUntilNextSlot(now) : minutesUntilSlot(dateStr, startTime, now))
-            : null;
+          const startsIn = now ? minutesUntilSlot(slotDate, startTime, now) : null;
           // Show the sport actually played here — the platform has no skill
           // level on a venue, so a "skill" badge would be invented.
           const sport = v.sportTypes?.[0] || 'Sport';
           return (
             <Link
               key={v.id}
-              href={`/venue/${v.id}?date=${dateStr}&slot=${encodeURIComponent(timeLabel)}`}
+              href={`/venue/${v.id}?date=${slotDate}&slot=${encodeURIComponent(timeLabel)}`}
               style={{
                 flex: '0 0 280px', background: 'var(--secondary)',
                 border: '1px solid var(--glass-border)', borderRadius: '16px',
@@ -105,18 +130,19 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                     padding: '5px 12px', borderRadius: '100px',
                     fontSize: 13, fontWeight: 800, backdropFilter: 'blur(4px)',
                   }}>
-                    Starts in {startsIn} min
+                    Starts in {formatStartsIn(startsIn)}
                   </span>
                 )}
                 <span style={{
                   position: 'absolute', top: 10, right: 10,
-                  display: 'flex', alignItems: 'center', gap: 4,
+                  display: 'flex', alignItems: 'center', gap: 6,
                   background: spotsLeft <= 3 ? '#ef4444' : '#22c55e',
                   color: spotsLeft <= 3 ? '#fff' : '#06130a',
-                  padding: '5px 12px', borderRadius: '100px',
-                  fontSize: 13, fontWeight: 800,
+                  padding: '6px 18px', borderRadius: '100px', minWidth: 96,
+                  fontSize: 11, fontWeight: 800, lineHeight: 1.25,
                 }}>
-                  <Users size={14} style={{ flexShrink: 0 }} /> {joined}/{maxPlayers}
+                  <Users size={14} style={{ flexShrink: 0 }} />
+                  <span style={{ whiteSpace: 'nowrap' }}>{turfCount}/{perTurfMax}</span>
                 </span>
                 {discountPct > 0 && (
                   <span style={{

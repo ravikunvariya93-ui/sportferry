@@ -5,13 +5,24 @@ import { CITY_KEY } from '@/lib/location';
 
 jest.mock('@/lib/ist', () => {
   const actual = jest.requireActual('@/lib/ist');
-  return { ...actual, isSlotPast: () => false, minutesUntilSlot: () => 45 };
+  const hoursAway = { '18:00': 2, '20:00': 1, '21:00': 25 };
+  const minutesAway = { '18:00': 120, '20:00': 45 };
+  return {
+    ...actual,
+    minutesUntilSlot: (date, startTime) => minutesAway[startTime] || 45,
+    slotStartInstant: (date, startTime) => new Date(Date.now() + (hoursAway[startTime] || 1) * 60 * 60 * 1000),
+  };
 });
 
 const venue = (id, name, city) => ({
   id, name, city, area: 'Somewhere', images: [], pricePerHour: 1000, rating: 4.5, numberOfTurfs: 3,
 });
-const game = (joined) => [{ startTime: '20:00', endTime: '21:00', joined, maxPlayers: 36, spotsLeft: 36 - joined }];
+const game = (joined, turfPlayers = [joined, 0, 0], startTime = '20:00', endTime = '21:00') => [{
+  startTime, endTime, joined,
+  maxPlayers: turfPlayers.length * 12,
+  spotsLeft: turfPlayers.length * 12 - joined,
+  turfPlayers,
+}];
 
 const cardOrder = () => screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
 
@@ -25,7 +36,7 @@ describe('TonightsGames: nearby-first ordering', () => {
     venue('b', 'Bhavnagar Turf', 'Bhavnagar'),
   ];
   // Ahmedabad has more players (would normally rank first).
-  const venueGames = { a: game(10), b: game(0) };
+  const venueGames = { a: game(10), b: game(1, [1, 0, 0]) };
 
   test('a venue in the browsing city outranks a fuller game elsewhere', () => {
     localStorage.setItem(CITY_KEY, 'Bhavnagar');
@@ -43,5 +54,83 @@ describe('TonightsGames: nearby-first ordering', () => {
     expect(await screen.findByText('Starts in 45 min')).toBeInTheDocument();
     expect(screen.getByText('/player/hour')).toBeInTheDocument();
     expect(screen.getByText('₹167')).toBeInTheDocument();
+  });
+
+  test('shows availability for the most booked turf only', () => {
+    render(
+      <TonightsGames
+        venues={[venue('a', 'Two Turf Turf', 'Ahmedabad')]}
+        venueGames={{ a: game(20, [8, 12]) }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText('0/12')).toBeInTheDocument();
+    expect(screen.queryByText('4/12')).not.toBeInTheDocument();
+  });
+
+  test('shows raw vacancy without assuming a solo joiner', () => {
+    render(
+      <TonightsGames
+        venues={[venue('a', 'Three Turf Turf', 'Ahmedabad')]}
+        venueGames={{ a: game(4, [4, 0, 0]) }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText('8/12')).toBeInTheDocument();
+  });
+
+  test('orders by the most booked turf rather than total players', () => {
+    render(
+      <TonightsGames
+        venues={[venues[0], venues[1]]}
+        venueGames={{ a: game(12, [6, 6, 0]), b: game(8, [8, 0, 0]) }}
+        date="2026-01-01"
+      />
+    );
+    expect(cardOrder()).toEqual(['Bhavnagar Turf', 'Ahmedabad Turf']);
+  });
+
+  test('excludes games starting after the next 24 hours', () => {
+    render(
+      <TonightsGames
+        venues={[venues[0]]}
+        venueGames={{ a: [...game(4, [4, 0, 0]), ...game(10, [10, 0, 0], '21:00')] }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText('8/12')).toBeInTheDocument();
+    expect(screen.queryByText('2/12')).not.toBeInTheDocument();
+  });
+
+  test('shows zero-player games after booked games', () => {
+    localStorage.setItem(CITY_KEY, 'Ahmedabad');
+    render(
+      <TonightsGames
+        venues={[venues[0], venues[1]]}
+        venueGames={{ a: game(0), b: game(1, [1, 0, 0]) }}
+        date="2026-01-01"
+      />
+    );
+    expect(cardOrder()).toEqual(['Bhavnagar Turf', 'Ahmedabad Turf']);
+    expect(screen.getAllByText('12/12').length).toBeGreaterThan(0);
+  });
+
+  test('shows starts-in and time for a zero-player game', () => {
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: game(0) }} date="2026-01-01" />);
+    expect(screen.getByText('Starts in 45 min')).toBeInTheDocument();
+    expect(screen.getByText('08:00 PM – 09:00 PM')).toBeInTheDocument();
+  });
+
+  test('starts-in and time label come from the booked slot', () => {
+    render(
+      <TonightsGames
+        venues={[venues[0]]}
+        venueGames={{ a: [...game(4, [4, 0, 0]), ...game(8, [8, 0, 0], '18:00', '19:00')] }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText('Starts in 2 hours')).toBeInTheDocument();
+    expect(screen.getByText('06:00 PM – 07:00 PM')).toBeInTheDocument();
+    expect(screen.queryByText('Starts in 45 min')).not.toBeInTheDocument();
   });
 });

@@ -44,14 +44,8 @@ export async function POST(request) {
         console.error('[forgot-password] email send failed:', err.message);
       }
 
-      // Dev fallback: no email provider configured → return the link so localhost works.
-      if (!emailed && process.env.NODE_ENV !== 'production') {
-        return NextResponse.json({ ...generic, devResetUrl: resetUrl });
-      }
-
-      // In production, a token was minted but nothing could be delivered. Say so
-      // instead of claiming an email was sent — the reset link would never
-      // arrive and the user would be stuck.
+      // A token was minted but nothing could be delivered. Say so instead of
+      // claiming an email was sent — never return the raw reset link.
       if (!emailed) {
         console.error('[forgot-password] no email provider configured — reset link not delivered');
         return serviceUnavailable('Password reset email could not be sent. Please contact support so we can help you regain access.');
