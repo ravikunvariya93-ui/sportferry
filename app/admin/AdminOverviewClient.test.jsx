@@ -41,6 +41,7 @@ describe('AdminOverviewClient booking KPIs', () => {
       ['Confirmed Bookings', '2', '/admin/bookings?status=CONFIRMED'],
       ['Pending Bookings', '1', '/admin/bookings?status=PENDING'],
       ['Total Bookings', '5', '/admin/bookings'],
+      ['Total Players', '3', '/admin/users'],
     ];
 
     cases.forEach(([label, value, href]) => {

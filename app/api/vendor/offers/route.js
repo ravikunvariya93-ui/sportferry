@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -39,6 +40,7 @@ export async function POST(request) {
     const parsed = normalizeOffer(body, { vendorId: session.user.id, venueId });
     if (parsed.error) return badRequest(parsed.error);
     const offer = await VendorOffer.create(parsed.value);
+    revalidateTag('public-venues');
     return NextResponse.json({ offer: serializeDoc(offer, { keepLegacyId: true }) }, { status: 201 });
   } catch (error) {
     return apiError(error, 'POST /api/vendor/offers');

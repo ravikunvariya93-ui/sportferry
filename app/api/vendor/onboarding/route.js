@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest, notFound, conflict } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -56,6 +57,7 @@ export async function POST(request) {
       await User.updateOne({ _id: session.user.id }, { $set: { bankDetails: bank } });
     }
 
+    revalidateTag('public-venues');
     return NextResponse.json({ venueId: venueDoc._id.toString(), onboardingStatus: venueDoc.onboardingStatus }, { status: 201 });
   } catch (error) {
     return apiError(error, 'POST /api/vendor/onboarding');

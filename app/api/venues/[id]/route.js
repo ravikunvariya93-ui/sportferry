@@ -187,6 +187,7 @@ export async function DELETE(request, { params }) {
 
     // Delete the venue
     await Venue.findByIdAndDelete(id);
+    revalidateTag('public-venues');
 
     return NextResponse.json({ message: 'Venue deleted successfully.' });
   } catch (error) {

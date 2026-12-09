@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { apiError, unauthorized, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import Venue from '@/models/Venue';
@@ -61,6 +62,7 @@ export async function POST(request) {
       order: i + 1,
     })));
 
+    revalidateTag('public-venues');
     return NextResponse.json({ venueId: venue._id.toString() }, { status: 201 });
   } catch (error) {
     return apiError(error, 'POST /api/venues', { message: 'Something went wrong. Please try again.' });

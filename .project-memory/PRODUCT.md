@@ -69,7 +69,7 @@ Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & M
 
 | Section | What it does |
 |---|---|
-| Dashboard | KPIs (Total Bookings, Total Players, Gross Booking Value, Commission 20%), 30-day online/offline trend, bookings-by-type donut, platform overview + quick actions |
+| Dashboard | KPIs (Total Bookings, Total Players = registered `PLAYER` users, Gross Booking Value, Commission 20%), 30-day online/offline trend, bookings-by-type donut, platform overview + quick actions |
 | Vendors | Venue list with All/Pending/Active/Suspended/Rejected tabs; approve/reject/suspend; Export; **Vendor Details** page (info, turfs, pricing, documents, payouts, activity) |
 | Users | Player accounts with Active/Blocked tabs, games played + total spend, role change, **block/unblock** (a blocked account cannot sign in), delete |
 | Bookings | All/Upcoming/Active/Completed/Cancelled tabs with counts; per-booking ref (`SF…`), Online/Offline type badge (walk-ins show ₹0 because offline blocks record no payment), turf, sport, team; filters + Export |

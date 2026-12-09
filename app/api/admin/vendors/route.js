@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { apiError, forbidden, badRequest, conflict } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
 import { auth, hasRole } from '@/lib/auth';
@@ -43,6 +44,7 @@ export async function POST(request) {
       numberOfTurfs: Math.max(1, Math.floor(Number(body.numberOfTurfs)) || 1),
       images: [], amenities: [], onboardingStatus: 'PENDING',
     });
+    revalidateTag('public-venues');
     return NextResponse.json({ venueId: venue._id.toString(), ownerId: user._id.toString() }, { status: 201 });
   } catch (error) {
     if (error?.code === 11000) return conflict('Email already exists.');

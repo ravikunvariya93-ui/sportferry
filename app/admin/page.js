@@ -52,7 +52,6 @@ async function getStats() {
       { $match: { status: { $ne: 'PAYMENT_PENDING' } } },
       { $group: {
         _id: null,
-        players: { $sum: { $ifNull: ['$playersCount', 0] } },
         confirmedGross: { $sum: { $cond: [{ $eq: ['$status', 'CONFIRMED'] }, { $ifNull: ['$totalAmount', 0] }, 0] } },
         recentPlayers: { $sum: { $cond: [{ $gte: ['$createdAt', startOfWindow] }, { $ifNull: ['$playersCount', 0] }, 0] } },
       } },
@@ -88,8 +87,10 @@ async function getStats() {
     ]),
   ]);
 
-  const totals = totalsRaw[0] || { players: 0, confirmedGross: 0, recentPlayers: 0 };
-  const totalPlayers = totals.players || 0;
+  const totals = totalsRaw[0] || { confirmedGross: 0, recentPlayers: 0 };
+  // "Total Players" means registered players, not seats across bookings —
+  // cancelled/offline bookings must not inflate it.
+  const totalPlayers = registeredPlayers;
   const grossBookingValue = totals.confirmedGross || 0;
   const commission = commissionOf(grossBookingValue, COMMISSION_PERCENT);
   // Real turfs, not an assumed 4 per venue.

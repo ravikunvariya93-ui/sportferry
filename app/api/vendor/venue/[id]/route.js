@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -63,6 +64,7 @@ export async function PATCH(request, { params }) {
     }
 
     await venue.save();
+    revalidateTag('public-venues');
     return NextResponse.json({ venueId: venue._id.toString() });
   } catch (error) {
     return apiError(error, 'PATCH /api/vendor/venue/[id]');

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -34,6 +35,7 @@ export async function POST(request) {
     if (parsed.error) return badRequest(parsed.error);
     await dbConnect();
     const offer = await VendorOffer.create(parsed.value);
+    revalidateTag('public-venues');
     return NextResponse.json({ offer: serializeDoc(offer, { keepLegacyId: true }) }, { status: 201 });
   } catch (error) {
     return apiError(error, 'POST /api/admin/offers');

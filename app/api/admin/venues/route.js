@@ -215,6 +215,7 @@ export async function DELETE(request) {
       meta: { name: venue.name, owner: venue.owner ? String(venue.owner) : null },
     });
 
+    revalidateTag('public-venues');
     return NextResponse.json({ message: 'Venue deleted successfully' });
   } catch (error) {
     return apiError(error, 'DELETE /api/admin/venues');

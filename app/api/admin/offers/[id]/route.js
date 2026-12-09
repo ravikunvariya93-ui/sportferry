@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/apiGuards';
 import { apiError, forbidden, badRequest, notFound } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -26,6 +27,7 @@ export async function PATCH(request, { params }) {
       Object.assign(offer, parsed.value);
     }
     await offer.save();
+    revalidateTag('public-venues');
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiError(error, 'PATCH /api/admin/offers/[id]');
@@ -38,6 +40,7 @@ export async function DELETE(request, { params }) {
     if (!isValidObjectId(params.id)) return badRequest('Invalid id.');
     await dbConnect();
     await VendorOffer.deleteOne({ _id: params.id });
+    revalidateTag('public-venues');
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiError(error, 'DELETE /api/admin/offers/[id]');
