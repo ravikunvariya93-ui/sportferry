@@ -9,7 +9,8 @@ import Link from 'next/link';
 import styles from './VenueDetail.module.css';
 import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, buildDateChips, formatDateDDMMYYYY } from '@/lib/ist';
 import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason, turfTabsForSlot } from '@/lib/capacity';
-import { hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
+import { distanceLabelFor, hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
+import { useUserCoords } from '@/lib/location';
 import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
 import { formatINR, initialsOf, titleCase } from '@/lib/format';
 import { bookingSelectionFromParams } from '@/lib/bookingInput';
@@ -27,6 +28,7 @@ const seatsFor = (slotsArr = []) => {
 
 export default function VenueDetailClient({ venue }) {
   const { data: session } = useSession();
+  const userCoords = useUserCoords();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -455,6 +457,7 @@ export default function VenueDetailClient({ venue }) {
 
   const mapQ = encodeURIComponent(`${venue.area}, ${venue.city}, Sports`);
   const hasLoc = hasCoords(venue.location);
+  const distanceLabel = distanceLabelFor(venue, userCoords);
   const mapSrc = hasLoc
     ? mapsEmbedUrl(venue.location.lat, venue.location.lng, 16)
     : `https://maps.google.com/maps?width=100%25&height=600&hl=en&q=${mapQ}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
@@ -482,7 +485,10 @@ export default function VenueDetailClient({ venue }) {
           </div>
           <h1 className={styles.heroTitle}>{venue.name}</h1>
           <div className={styles.heroMeta}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><MapPin size={16} /> {venue.area}, {venue.city}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <MapPin size={16} /> {venue.area}, {venue.city}
+              {distanceLabel && <span style={{ color: '#bbf7d0', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>}
+            </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Clock size={16} /> 6 AM – 12 AM</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><LayoutGrid size={16} /> {venue.numberOfTurfs || 1} Turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}</span>
           </div>
@@ -556,7 +562,10 @@ export default function VenueDetailClient({ venue }) {
           <div className={styles.card}>
             <h2 style={{ fontSize: '22px', fontWeight: '800', marginBottom: '12px' }}>Location</h2>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
-              <div style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}><Navigation size={16} /> {venue.address}, {venue.city}</div>
+              <div style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+                <Navigation size={16} /> {venue.address}, {venue.city}
+                {distanceLabel && <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>}
+              </div>
               {hasLoc && (
                 <a
                   href={mapsDirectionsUrl(venue.location.lat, venue.location.lng)}

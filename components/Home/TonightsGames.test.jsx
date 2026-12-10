@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import TonightsGames from './TonightsGames';
-import { CITY_KEY } from '@/lib/location';
+import { CITY_KEY, USER_COORDS_KEY } from '@/lib/location';
 
 jest.mock('@/lib/ist', () => {
   const actual = jest.requireActual('@/lib/ist');
@@ -132,5 +132,29 @@ describe('TonightsGames: nearby-first ordering', () => {
     expect(screen.getByText('Starts in 2 hours')).toBeInTheDocument();
     expect(screen.getByText('06:00 PM – 07:00 PM')).toBeInTheDocument();
     expect(screen.queryByText('Starts in 45 min')).not.toBeInTheDocument();
+  });
+
+  test('shows an approximate distance when the venue has no pin', () => {
+    localStorage.setItem(USER_COORDS_KEY, JSON.stringify({ lat: 21.5, lng: 72.14 }));
+    render(
+      <TonightsGames
+        venues={[venue('b', 'Bhavnagar Turf', 'Bhavnagar')]}
+        venueGames={{ b: game(4) }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText(/^· ~\d+ m away$/)).toBeInTheDocument();
+  });
+
+  test('uses the exact venue pin when available', () => {
+    localStorage.setItem(USER_COORDS_KEY, JSON.stringify({ lat: 21.5, lng: 72.14 }));
+    render(
+      <TonightsGames
+        venues={[{ ...venue('b', 'Bhavnagar Turf', 'Bhavnagar'), location: { lat: 21.6, lng: 72.14 } }]}
+        venueGames={{ b: game(4) }}
+        date="2026-01-01"
+      />
+    );
+    expect(screen.getByText(/^· \d+(\.\d)? km away$/)).toBeInTheDocument();
   });
 });

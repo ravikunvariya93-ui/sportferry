@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { apiFetch } from '@/lib/clientApi';
 import { MapPin, LocateFixed, Loader2, ChevronLeft, Search, X } from 'lucide-react';
 import { INDIA_STATES } from '@/lib/indiaCities';
+import { saveUserCoords } from '@/lib/location';
 
 const CITY_KEY = 'sportferry_city';
 const SKIPPED_KEY = 'sportferry_location_skipped';
@@ -101,6 +102,7 @@ export default function LocationModal() {
     setError('');
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
+        saveUserCoords({ lat: coords.latitude, lng: coords.longitude });
         try {
           const res = await apiFetch(
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}`,

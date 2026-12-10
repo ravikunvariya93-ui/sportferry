@@ -60,6 +60,9 @@ The `VenueModal` (`Register New Venue` / `Edit Venue`) now collects **Turf / Cou
 ### Vendor bookings filters (2026-11-28)
 `VendorBookingsTable` now has status tabs (All/Confirmed/Pending/Cancelled with live counts) plus search (customer, venue, date, slot, category, status), venue, date-from/date-to, booking type and category filters, with a Clear filters action. Filtering is client-side over the bookings already loaded by `loadVendorData`; `lib/vendorData.js` now also exposes `dateISO` (IST calendar day) and `startTime` so date filters don't depend on display strings. Local booking state syncs when `router.refresh()` supplies new props. Tests cover each filter and combinations. Verified in the browser with three throwaway bookings: status/search/venue/type/category/date filters each narrowed to the expected row(s), Clear restored all three; fixtures deleted.
 
+### Distance from user location — game cards and venue page (2026-12-10)
+`TonightsGames` and the individual venue page (hero address + Location card) now append the distance to the address line (`Budhel, Bhavnagar · ~289 m away`). Both call `distanceLabelFor` from `lib/geo.js`, which combines the haversine calculation with a marked city-centre fallback (`~`) for venues whose pin was never set. `lib/location.js` caches the browser's coordinates in `sportferry_user_coords` (reused by LocationModal's "Detect My Location"). No coordinate → no distance text. `hasCoords` now rejects `{ lat: null, lng: null }` instead of treating null as 0/0. First client render keeps the server markup and fills the distance in an effect, so there is no hydration mismatch. Verified in the browser with seeded coordinates: 289 m approximate for the pin-less Budhel venue, 30.5 km exact for the pinned Sagwadi venue; console clean.
+
 ## Design system
 - **Font:** Outfit (Google Fonts, `@import` in `globals.css`, weights 300–700).
 - **Tokens** (CSS variables in `app/globals.css` `:root`):

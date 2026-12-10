@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, Clock, Users, ArrowRight } from 'lucide-react';
 import { formatSlotLabel, formatStartsIn, istHour, istTodayISO, minutesUntilSlot, slotStartInstant } from '@/lib/ist';
-import { cityMatches, useSelectedCity } from '@/lib/location';
+import { cityMatches, useSelectedCity, useUserCoords } from '@/lib/location';
+import { distanceLabelFor } from '@/lib/geo';
 import { displayPriceFor } from '@/lib/pricing';
 import { formatINR } from '@/lib/format';
 import { PLAYERS_PER_SIDE } from '@/lib/capacity';
@@ -20,6 +21,7 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
   const daypart = getDaypartWord();
   const dateStr = date || istTodayISO();
   const nearbyCity = useSelectedCity();
+  const userCoords = useUserCoords();
   const [nowMs, setNowMs] = useState(null);
 
   useEffect(() => {
@@ -106,6 +108,7 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
           // Show the sport actually played here — the platform has no skill
           // level on a venue, so a "skill" badge would be invented.
           const sport = v.sportTypes?.[0] || 'Sport';
+          const distanceLabel = distanceLabelFor(v, userCoords);
           return (
             <Link
               key={v.id}
@@ -161,6 +164,9 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: 12.5, color: 'var(--muted)' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <MapPin size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {v.area}, {v.city}
+                    {distanceLabel && (
+                      <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>
+                    )}
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Clock size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {timeLabel}
