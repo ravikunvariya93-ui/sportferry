@@ -1,0 +1,511 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pageHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.context {
+  font-size: 12px;
+  font-weight: 600;
+  color: #15803d;
+  margin-bottom: 6px;
+}
+
+.title {
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--admin-text-main);
+  margin: 0;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.headActions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.actionBtn,
+.pagerBtn,
+.clearBtn,
+.stateAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text-sub);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.actionBtn {
+  padding: 9px 14px;
+}
+
+.actionPrimary {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.actionPrimary:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+
+.actionBtn:not(.actionPrimary):hover,
+.pagerBtn:hover:not(:disabled) {
+  border-color: #22c55e;
+  color: #15803d;
+}
+
+.actionBtn:focus-visible,
+.pagerBtn:focus-visible,
+.clearBtn:focus-visible,
+.stateAction:focus-visible,
+.statusTab:focus-visible,
+.searchField:focus-within,
+.field:focus-within {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+.statusRail {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--admin-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.statusRail::-webkit-scrollbar {
+  display: none;
+}
+
+.statusTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.statusTab:hover {
+  color: var(--admin-text-main);
+}
+
+.statusTabActive {
+  color: #15803d;
+  border-bottom-color: #22c55e;
+}
+
+.tabCount {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusTabActive .tabCount {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.table .typeOnline {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.table .typeOffline {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.filterDeck {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.filterTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.searchField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 440px;
+}
+
+.searchField svg {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.searchField input {
+  width: 100%;
+  padding: 10px 12px 10px 38px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface);
+  color: var(--admin-text-main);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.searchField input::placeholder {
+  color: #94a3b8;
+}
+
+.clearBtn {
+  border: 0;
+  background: transparent;
+  padding: 6px 2px;
+  color: #64748b;
+}
+
+.clearBtn:hover {
+  color: #b91c1c;
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface);
+  color: var(--admin-text-main);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.ledger {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.ledgerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.ledgerTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--admin-text-main);
+}
+
+.ledgerMeta {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.range {
+  font-size: 12px;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--admin-border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--admin-border-sub);
+  color: var(--admin-text-sub);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.cancelledRow td:first-child {
+  box-shadow: inset 3px 0 #dc2626;
+}
+
+.refCell {
+  color: var(--admin-text-main);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.customer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 170px;
+}
+
+.customerDetail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.customerLink {
+  color: var(--admin-text-main);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.customerLink:hover {
+  color: #15803d;
+}
+
+.primary {
+  color: var(--admin-text-main);
+  font-weight: 600;
+}
+
+.secondary {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.playersCell {
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+  color: var(--admin-text-main);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.refundCell {
+  font-size: 11px;
+  min-width: 130px;
+}
+
+.refundText {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.refund_success { color: #15803d; }
+.refund_danger { color: #b91c1c; }
+.refund_warn { color: #b45309; }
+.refund_muted { color: #64748b; }
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52px 20px;
+  text-align: center;
+}
+
+.stateIcon {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+  margin-bottom: 12px;
+}
+
+.stateTitle {
+  color: var(--admin-text-main);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stateText {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.stateAction {
+  margin-top: 14px;
+  padding: 7px 14px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.pagerBtn {
+  padding: 7px 14px;
+}
+
+.pagerBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pageInfo {
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .pageHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .title {
+    font-size: 27px;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    flex: 0 0 92px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .amount {
+    text-align: left;
+  }
+
+  .cancelledRow td:first-child {
+    box-shadow: none;
+    border-left: 3px solid #dc2626;
+    padding-left: 10px;
+  }
+
+  .ledgerHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

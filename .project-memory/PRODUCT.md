@@ -72,7 +72,7 @@ Dashboard · Vendors (Ground Owners) · Users (Players) · Bookings · Games & M
 | Dashboard | KPIs (Total Bookings, Total Players = registered `PLAYER` users, Gross Booking Value, Commission 20%), 30-day online/offline trend, bookings-by-type donut, platform overview + quick actions |
 | Vendors | Venue list with All/Pending/Active/Suspended/Rejected tabs; approve/reject/suspend; Export; **Vendor Details** page (info, turfs, pricing, documents, payouts, activity) |
 | Users | Player accounts with Active/Blocked tabs, games played + total spend, role change, **block/unblock** (a blocked account cannot sign in), delete |
-| Bookings | All/Upcoming/Active/Completed/Cancelled tabs with counts; per-booking ref (`SF…`), Online/Offline type badge (walk-ins show ₹0 because offline blocks record no payment), turf, sport, team; filters + Export |
+| Bookings | All plus four disjoint tabs (`lib/bookingTabs.js`): Active = slot covering the current IST minute, Upcoming = slot starts later, Completed = slot has ended (CONFIRMED), Cancelled = CANCELLED; `PAYMENT_PENDING` is excluded. Per-booking ref (`SF…`), Online/Offline badge (walk-ins show ₹0 because offline blocks record no payment), turf, sport, team; filters + Export |
 | Games & Matching | Slot fill across venues; tabs Active/Filling/Confirmed; cancel a game (manual force-confirm removed) |
 | Calendar (All Venues) | Read-only day grid for any venue (reuses the vendor calendar builder + status legend) |
 | Payouts & Settlements | Per-vendor payables (confirmed bookings − 20% commission − already-settled) + bulk settlement that records a `PayoutBatch` (Manual = mark paid with ref; Automated = PROCESSING). Bank transfer is out of band |

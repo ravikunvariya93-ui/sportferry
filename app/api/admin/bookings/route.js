@@ -6,7 +6,8 @@ import dbConnect from '@/lib/mongodb';
 import Booking from '@/models/Booking';
 import { applyCancellation } from '@/lib/cancelBooking';
 
-import { getISTDayRange, istTodayISO, formatBookingDate } from '@/lib/ist';
+import { getISTDayRange, formatBookingDate } from '@/lib/ist';
+import { BOOKING_TABS, bookingTabQuery } from '@/lib/bookingTabs';
 import { bookingRef } from '@/lib/bookingRef';
 import { escapeRegex } from '@/lib/validation';
 import { claimCancelled } from '@/lib/bookingClaims';
@@ -28,10 +29,11 @@ export async function GET(request) {
     const search = searchParams.get('search') || '';
 
     await dbConnect();
+    const now = new Date();
 
     // Past slots that never filled are cancelled before filtering so the
     // status tabs and counts agree with the database.
-    await releaseExpiredPendingBookings();
+    await releaseExpiredPendingBookings({}, now);
 
 
     const query = { status: { $ne: 'PAYMENT_PENDING' } };
@@ -82,15 +84,11 @@ export async function GET(request) {
     // The filters above (excluding the tab) are the base for the tab counts.
     const baseQuery = { ...query };
 
-    // Status-tab shortcut (ignored when an explicit status is set).
+    // Status-tab shortcut (ignored when an explicit status is set). The tab
+    // is added with $and so date/search filters still apply alongside it.
     const tab = searchParams.get('tab') || '';
-    if (!status && tab) {
-      const today = getISTDayRange(istTodayISO());
-      if (tab === 'UPCOMING') { query.status = { $in: ['PENDING', 'CONFIRMED'] }; query.date = { $gte: today.startUTC }; }
-      else if (tab === 'ACTIVE') { query.status = { $in: ['PENDING', 'CONFIRMED'] }; query.date = { $gte: today.startUTC, $lte: today.endUTC }; }
-      else if (tab === 'COMPLETED') { query.status = 'CONFIRMED'; query.date = { $lt: today.startUTC }; }
-      else if (tab === 'CANCELLED') { query.status = 'CANCELLED'; }
-    }
+    const tabQuery = !status && tab ? bookingTabQuery(tab, now) : null;
+    if (tabQuery) query.$and = [...(query.$and || []), tabQuery];
 
     const [bookings, total, counts] = await Promise.all([
       Booking.find(query)
@@ -102,16 +100,14 @@ export async function GET(request) {
         .lean(),
       Booking.countDocuments(query),
       (async () => {
-        const today = getISTDayRange(istTodayISO());
         const base = { ...baseQuery };
-        const [all, upcoming, active, completed, cancelled] = await Promise.all([
-          Booking.countDocuments(base),
-          Booking.countDocuments({ ...base, status: { $in: ['PENDING', 'CONFIRMED'] }, date: { $gte: today.startUTC } }),
-          Booking.countDocuments({ ...base, status: { $in: ['PENDING', 'CONFIRMED'] }, date: { $gte: today.startUTC, $lte: today.endUTC } }),
-          Booking.countDocuments({ ...base, status: 'CONFIRMED', date: { $lt: today.startUTC } }),
-          Booking.countDocuments({ ...base, status: 'CANCELLED' }),
-        ]);
-        return { ALL: all, UPCOMING: upcoming, ACTIVE: active, COMPLETED: completed, CANCELLED: cancelled };
+        const countsByTab = await Promise.all(
+          BOOKING_TABS.map((key) => {
+            const extra = bookingTabQuery(key, now);
+            return Booking.countDocuments(extra ? { ...base, $and: [...(base.$and || []), extra] } : base);
+          })
+        );
+        return Object.fromEntries(BOOKING_TABS.map((key, i) => [key, countsByTab[i]]));
       })(),
     ]);
 

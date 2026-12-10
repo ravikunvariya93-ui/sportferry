@@ -117,6 +117,7 @@ export default function AdminSidebar({ adminName }) {
           <button
             className={styles.mobileMenuBtn}
             onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
