@@ -17,6 +17,7 @@ export default async function VendorOfflineBookingPage() {
     name: v.name,
     numberOfTurfs: v.numberOfTurfs,
     sportTypes: v.sportTypes || [],
+    turfs: (v.turfs || []).map(t => ({ id: t.id, order: t.order, name: t.name, size: t.size })),
   }));
 
   const offlineBookings = bookings

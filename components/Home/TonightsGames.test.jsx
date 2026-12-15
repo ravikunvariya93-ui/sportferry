@@ -15,7 +15,7 @@ jest.mock('@/lib/ist', () => {
 });
 
 const venue = (id, name, city) => ({
-  id, name, city, area: 'Somewhere', images: [], pricePerHour: 1000, rating: 4.5, numberOfTurfs: 3,
+  id, name, city, area: 'Somewhere', images: [], pricePerHour: 1000, rating: 4.5, numberOfTurfs: 3, turfSize: '80 × 40 ft',
 });
 const game = (joined, turfPlayers = [joined, 0, 0], startTime = '20:00', endTime = '21:00') => [{
   startTime, endTime, joined,
@@ -54,6 +54,11 @@ describe('TonightsGames: nearby-first ordering', () => {
     expect(await screen.findByText('Starts in 45 min')).toBeInTheDocument();
     expect(screen.getByText('/player/hour')).toBeInTheDocument();
     expect(screen.getByText('₹167')).toBeInTheDocument();
+  });
+
+  test('shows the turf size on the card', () => {
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: game(4) }} date="2026-01-01" />);
+    expect(screen.getByText('80 × 40 ft')).toBeInTheDocument();
   });
 
   test('shows availability for the most booked turf only', () => {

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Clock, Users, ArrowRight } from 'lucide-react';
+import { MapPin, Clock, Ruler, Users, ArrowRight } from 'lucide-react';
 import { formatSlotLabel, formatStartsIn, istHour, istTodayISO, minutesUntilSlot, slotStartInstant } from '@/lib/ist';
 import { cityMatches, useSelectedCity, useUserCoords } from '@/lib/location';
 import { distanceLabelFor } from '@/lib/geo';
@@ -171,6 +171,11 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Clock size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {timeLabel}
                   </span>
+                  {v.turfSize && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Ruler size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {v.turfSize}
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>

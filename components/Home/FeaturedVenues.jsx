@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Star, LayoutGrid, ArrowRight } from 'lucide-react';
+import { MapPin, Star, LayoutGrid, Ruler, ArrowRight } from 'lucide-react';
 import { displayPriceFor } from '@/lib/pricing';
 import { formatINR } from '@/lib/format';
 import { istTodayISO } from '@/lib/ist';
@@ -61,6 +61,12 @@ function FeaturedCard({ venue }) {
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--muted)' }}>
           <MapPin size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {venue.area}, {venue.city}
         </span>
+
+        {venue.turfSize && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--muted)' }}>
+            <Ruler size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} /> {venue.turfSize}
+          </span>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>

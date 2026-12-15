@@ -92,13 +92,7 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
       setStep(2); return;
     }
     if (step === 2) { setStep(3); return; }
-    if (step === 3) {
-      // The two starred documents are actually required; previously the wizard
-      // advanced with nothing uploaded, leaving admins unable to verify.
-      if (!venue.documents?.businessIdProof) { setError('Upload your business / owner ID proof to continue.'); return; }
-      if (!venue.documents?.venueProof) { setError('Upload a proof of the venue to continue.'); return; }
-      setStep(4); return;
-    }
+    if (step === 3) { setStep(4); return; }
   };
 
   const submit = async () => {
@@ -270,9 +264,9 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
             <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Documents &amp; Payout</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {[
-                { key: 'businessIdProof', label: 'Business / Owner ID Proof *' },
+                { key: 'businessIdProof', label: 'Business / Owner ID Proof (optional)' },
                 { key: 'businessProof', label: 'Business Proof (optional)' },
-                { key: 'venueProof', label: 'Venue Proof *' },
+                { key: 'venueProof', label: 'Venue Proof (optional)' },
               ].map(({ key, label }) => (
                 <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 14px', background: 'var(--secondary)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                   <span style={{ fontSize: '13.5px', fontWeight: 600 }}>{label}</span>
@@ -283,6 +277,9 @@ export default function OnboardingWizard({ userName, userEmail, initialPhone, in
                 </div>
               ))}
             </div>
+            <p style={{ fontSize: '12px', color: 'var(--muted)' }}>
+              Documents are optional — you can submit for approval without uploads.
+            </p>
             <div>
               <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>Bank Details (for payouts)</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>

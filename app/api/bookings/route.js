@@ -24,7 +24,8 @@ export async function POST(request) {
     const body = await request.json();
     const { 
       venueId, date, slot, slots, sport, classification, 
-      playersCount: rawPlayersCount = 1, 
+      playersCount: rawPlayersCount = 1,
+      turf,
       preferredSide,
       bookingType = 'ONLINE', 
       offlineCustomerName, 
@@ -125,6 +126,10 @@ export async function POST(request) {
     }
 
     const turfCount = turfCountOf(venue.numberOfTurfs);
+    const requestedTurf = Number(turf);
+    if (!Number.isInteger(requestedTurf) || requestedTurf < 1 || requestedTurf > turfCount) {
+      return badRequest('Invalid turf.');
+    }
 
     // 5. Authorization for Offline
     if (venue.owner.toString() !== authSession.user.id) {
@@ -166,6 +171,7 @@ export async function POST(request) {
             playersCount,
             classification,
             turfCount,
+            preferredTurf: requestedTurf,
             blockedTurfs,
             preferredSide: preferredSide === 2 ? 2 : preferredSide === 1 ? 1 : undefined,
           });
@@ -173,6 +179,7 @@ export async function POST(request) {
             const messages = {
               'group-needs-empty': `Slot ${slotList[i]} has no free turf for a Group booking.`,
               'capacity-full': 'No team slot available for this slot.',
+              'turf-unavailable': `Turf ${requestedTurf} is not free for ${slotList[i]}.`,
             };
             const reason = blockReason(existingBookings, { playersCount, classification });
             throw new BookingError(reason || messages[allocation.error] || 'Slot unavailable.', 409);

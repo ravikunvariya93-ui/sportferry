@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -55,6 +56,7 @@ export async function POST(request) {
       order,
     });
     await syncVenueTurfCount(venue._id);
+    revalidateTag('public-venues');
 
     return NextResponse.json({ turf: serializeDoc(turf, { keepLegacyId: true, extra: { venue: venue._id.toString() } }) }, { status: 201 });
   } catch (error) {

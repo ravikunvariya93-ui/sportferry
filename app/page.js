@@ -12,6 +12,8 @@ import { getISTDayRange, istTodayISO, istDateISO, slotStartInstant, parseSlot, f
 import { slotCapacityFor } from '@/lib/capacity';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import { attachActiveOffers } from '@/lib/venueOffers';
+import { loadTurfsForVenues } from '@/lib/turfs';
+import { turfSizeSummary } from '@/lib/turfSize';
 import { cleanupExpiredPayments } from '@/lib/booking-utils';
 
 // Public listing data is identical for every visitor — cache it for a minute
@@ -20,11 +22,13 @@ const loadPublicVenues = unstable_cache(
   async () => {
     await dbConnect();
     const rawAll = await Venue.find(PUBLIC_VENUE_FILTER).lean();
+    const turfsByVenue = await loadTurfsForVenues(rawAll.map(v => v._id));
     return attachActiveOffers(rawAll.map(v => ({
       ...v,
       _id: v._id.toString(),
       owner: v.owner.toString(),
       id: v._id.toString(),
+      turfSize: turfSizeSummary(turfsByVenue[v._id.toString()] || []),
     })));
   },
   ['public-venues'],

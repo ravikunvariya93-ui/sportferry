@@ -37,6 +37,8 @@ export default function VenueDetailClient({ venue }) {
   const slotCapacity = slotCapacityFor(venue.numberOfTurfs);
   const turfCount = Math.max(1, Number(venue.numberOfTurfs) || 1);
   const { finalPrice: price, basePrice, discountPct: discount } = displayPriceFor(venue, istTodayISO());
+  const pricePerPlayer = Math.round(price / sideCapacity);
+  const basePricePerPlayer = Math.round(basePrice / sideCapacity);
   // The server charges the rate for the actual date+slot (6–10 AM > weekend >
   // weekday). Keep the preview on the same function so it cannot drift.
   // The vendor's hourly rate is for one full 6-player side; the charge is
@@ -490,24 +492,24 @@ export default function VenueDetailClient({ venue }) {
               {distanceLabel && <span style={{ color: '#bbf7d0', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Clock size={16} /> 6 AM – 12 AM</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><LayoutGrid size={16} /> {venue.numberOfTurfs || 1} Turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><LayoutGrid size={16} /> {venue.numberOfTurfs || 1} Turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}{venue.turfSize ? ` · ${venue.turfSize}` : ''}</span>
           </div>
-          {/* Gallery thumbnails */}
-          {(venue.images?.length || 0) > 1 && (
-            <div style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: '8px' }}>
-              {venue.images.map((src, i) => (
-                <button key={src + i} onClick={() => setActiveImg(i)} title={`Photo ${i + 1}`}
-                  style={{
-                    border: activeImg === i ? '2px solid white' : '2px solid transparent',
-                    borderRadius: '10px', overflow: 'hidden', cursor: 'pointer', padding: 0,
-                    opacity: activeImg === i ? 1 : 0.75, background: 'none',
-                  }}>
-                  <img src={src} alt="" style={{ width: '56px', height: '40px', objectFit: 'cover', display: 'block' }} />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
+        {/* Gallery thumbnails */}
+        {(venue.images?.length || 0) > 1 && (
+          <div style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: '8px' }}>
+            {venue.images.map((src, i) => (
+              <button key={src + i} onClick={() => setActiveImg(i)} title={`Photo ${i + 1}`}
+                style={{
+                  border: activeImg === i ? '2px solid white' : '2px solid transparent',
+                  borderRadius: '10px', overflow: 'hidden', cursor: 'pointer', padding: 0,
+                  opacity: activeImg === i ? 1 : 0.75, background: 'none',
+                }}>
+                <img src={src} alt="" style={{ width: '56px', height: '40px', objectFit: 'cover', display: 'block' }} />
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ════════ INFO + BOOKING ════════ */}
@@ -531,10 +533,10 @@ export default function VenueDetailClient({ venue }) {
               <div style={{ padding: '16px', background: 'var(--background)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', marginBottom: '6px', fontSize: '14px' }}><IndianRupee size={16} color="var(--primary)" /> Price</div>
                 <div style={{ color: 'var(--muted)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span>{formatINR(price)} per hour</span>
+                  <span>{formatINR(pricePerPlayer)} per player per hour</span>
                   {discount > 0 && (
                     <>
-                      <span style={{ textDecoration: 'line-through' }}>{formatINR(basePrice)}</span>
+                      <span style={{ textDecoration: 'line-through' }}>{formatINR(basePricePerPlayer)}</span>
                       <span style={{ background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: '100px', fontSize: '11px', fontWeight: '800' }}>{discount}% OFF</span>
                     </>
                   )}
@@ -610,11 +612,11 @@ export default function VenueDetailClient({ venue }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <div>
                 <span style={{ fontSize: '13px', color: 'var(--muted)', marginRight: '4px' }}>From</span>
-                <span style={{ fontSize: '28px', fontWeight: '800' }}>{formatINR(price)}</span>
-                <span style={{ fontSize: '14px', color: 'var(--muted)' }}> /6 players / hour</span>
+                <span style={{ fontSize: '28px', fontWeight: '800' }}>{formatINR(pricePerPlayer)}</span>
+                <span style={{ fontSize: '14px', color: 'var(--muted)' }}> /player / hour</span>
                 {discount > 0 && (
                   <>
-                    <span style={{ fontSize: '15px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>{formatINR(basePrice)}</span>
+                    <span style={{ fontSize: '15px', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: '8px' }}>{formatINR(basePricePerPlayer)}</span>
                     <span style={{ marginLeft: '8px', background: '#ef4444', color: '#fff', padding: '2px 9px', borderRadius: '100px', fontSize: '12px', fontWeight: '800' }}>{discount}% OFF</span>
                   </>
                 )}
@@ -708,7 +710,7 @@ export default function VenueDetailClient({ venue }) {
                 <div>
                   <label style={{ fontSize: '13px', fontWeight: '700', marginBottom: '8px', display: 'block' }}>Players</label>
                   <select value={form.playersCount} onChange={e => { updateForm(form.key, { playersCount: +e.target.value }); setBookingState('idle'); }}
-                    style={{ width: '100%', padding: '10px', borderRadius: '10px', background: 'var(--background)', border: '1px solid var(--glass-border)', fontWeight: '600', fontSize: '14px' }}>
+                    style={{ width: '100%', padding: '10px', borderRadius: '10px', background: 'var(--background)', color: 'var(--foreground)', border: '1px solid var(--glass-border)', fontWeight: '600', fontSize: '14px' }}>
                     {form.classification==='SOLO' && [1,2].map(n=><option key={n} value={n}>{n}</option>)}
                     {form.classification==='TEAM' && [4,5,6].map(n=><option key={n} value={n}>{n}</option>)}
                     {form.classification==='GROUP' && <option value={12}>12</option>}

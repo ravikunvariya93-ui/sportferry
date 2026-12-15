@@ -7,7 +7,7 @@ import { apiFetch } from '@/lib/clientApi';
 import { ArrowLeft, AlertCircle, CheckCircle2, Lock, LayoutGrid, RotateCcw } from 'lucide-react';
 import { SLOT_LABELS, istTodayISO, isSlotLabelPast } from '@/lib/ist';
 import { statusStyle } from '@/lib/statusStyles';
-import { slotCapacityFor, turfCountOf, allocateBooking, existingFromSlotStats } from '@/lib/capacity';
+import { PLAYERS_PER_SIDE, turfCountOf, allocateBooking, existingFromSlotStats } from '@/lib/capacity';
 import styles from './OfflineBookingClient.module.css';
 
 const TIME_SLOTS = SLOT_LABELS;
@@ -26,6 +26,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
     date: today,
     slots: [],
     sport: firstVenue?.sportTypes?.[0] || '',
+    turf: firstVenue?.turfs?.[0]?.order || 1,
     classification: 'GROUP',
     playersCount: 12,
     customerName: '',
@@ -40,7 +41,10 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
 
   const selectedVenue = venues.find(v => v.id === form.venueId);
   const turfCount = turfCountOf(selectedVenue?.numberOfTurfs);
-  const slotCapacity = slotCapacityFor(selectedVenue?.numberOfTurfs);
+  const turfCapacity = PLAYERS_PER_SIDE * 2;
+  const turfOptions = selectedVenue?.turfs?.length
+    ? selectedVenue.turfs.map(t => ({ order: Number(t.order) || 1, name: t.name || `Turf ${t.order}` }))
+    : Array.from({ length: turfCount }, (_, i) => ({ order: i + 1, name: `Turf ${i + 1}` }));
 
   const availabilityControllerRef = React.useRef(null);
   const submitControllerRef = React.useRef(null);
@@ -80,11 +84,12 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
 
   const existingFor = (slotLabel) => existingFromSlotStats(slotStats[slotLabel]);
 
-  const allocationFor = (slotLabel) => allocateBooking({
+  const allocationFor = (slotLabel, turf = form.turf) => allocateBooking({
     existingBookings: existingFor(slotLabel),
     playersCount: form.playersCount,
     classification: form.classification,
     turfCount,
+    preferredTurf: turf,
     blockedTurfs: new Set((slotStats[slotLabel]?.turfs || []).filter(t => t.blocked).map(t => t.turf)),
   });
 
@@ -92,9 +97,14 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
     if (isSlotLabelPast(slotLabel, form.date)) return { disabled: true, note: 'PASSED' };
     const alloc = allocationFor(slotLabel);
     if (alloc.error) {
+      if (alloc.error === 'turf-unavailable') {
+        const blocked = (slotStats[slotLabel]?.turfs || []).some(t => Number(t.turf) === form.turf && t.blocked);
+        return { disabled: true, note: blocked ? 'BLOCKED' : 'TURF BUSY' };
+      }
       return { disabled: true, note: alloc.error === 'group-needs-empty' ? 'NO FREE TURF' : 'FULL' };
     }
-    return { disabled: false, turf: alloc.turf, used: slotStats[slotLabel]?.total || 0 };
+    const turfStat = (slotStats[slotLabel]?.turfs || []).find(t => Number(t.turf) === form.turf);
+    return { disabled: false, turf: form.turf, used: turfStat?.total || 0 };
   };
 
   const selectSlot = (slotLabel) => {
@@ -109,7 +119,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
 
   const changeVenue = (venueId) => {
     const v = venues.find(x => x.id === venueId);
-    setForm(prev => ({ ...prev, venueId, sport: v?.sportTypes?.[0] || '', slots: [] }));
+    setForm(prev => ({ ...prev, venueId, sport: v?.sportTypes?.[0] || '', turf: v?.turfs?.[0]?.order || 1, slots: [] }));
     setError('');
   };
 
@@ -119,6 +129,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
     if (form.slots.length === 0) { setError('Please select at least one time slot.'); return; }
     if (!form.sport) { setError('Please select the sport being played.'); return; }
     if (!form.customerName.trim()) { setError('Please enter the walk-in customer name.'); return; }
+    if (!turfOptions.some(t => t.order === Number(form.turf))) { setError('Please choose a valid turf.'); return; }
     const unavailable = form.slots.find(s => slotState(s).disabled);
     if (unavailable) { setError(`${unavailable} is no longer available — pick another.`); return; }
 
@@ -137,6 +148,7 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
           date: form.date,
           slots: form.slots,
           sport: form.sport,
+          turf: Number(form.turf),
           classification: form.classification,
           playersCount: form.playersCount,
           bookingType: 'OFFLINE',
@@ -261,7 +273,17 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
                 <Lock size={14} /> Whole turf · 12 players
               </div>
               <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '8px' }}>
-                Offline bookings always reserve an entire free turf; partial sides cannot be blocked.
+                Offline bookings always reserve an entire turf; partial sides cannot be blocked.
+              </p>
+            </div>
+
+            <div>
+              <label style={labelStyle}>Turf / Court</label>
+              <select value={form.turf} onChange={e => { setForm(prev => ({ ...prev, turf: Number(e.target.value), slots: [] })); setError(''); }} className={styles.control} style={{ appearance: 'none', cursor: 'pointer' }}>
+                {turfOptions.map(t => <option key={t.order} value={t.order}>{t.name}</option>)}
+              </select>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '8px' }}>
+                This turf is reserved for every selected slot. Slots where it is busy or blocked are disabled.
               </p>
             </div>
 
@@ -291,9 +313,8 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
                     }}>
                       {s.replace(' – ', ' > ')}
                       <div style={{ fontSize: '10px', marginTop: '3px', fontWeight: '700', opacity: 0.9 }}>
-                        {st.disabled ? st.note : `${st.used}/${slotCapacity}`}
+                        {st.disabled ? st.note : `${st.used}/${turfCapacity}`}
                       </div>
-                      {!st.disabled && <div style={{ fontSize: '9px', marginTop: '1px', opacity: 0.75 }}>Turf {st.turf}</div>}
                     </button>
                   );
                 })}
@@ -313,13 +334,11 @@ export default function OfflineBookingClient({ venues, offlineBookings = [] }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {form.slots.map((s, i) => {
                     const state = selectedStates[i];
-                    const stat = slotStats[s];
                     return (
                       <div key={s} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'var(--card-bg)', border: '1px solid var(--glass-border)' }}>
                         <span style={{ fontSize: '13px', fontWeight: '700' }}>{s.replace(' – ', ' > ')}</span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--muted)', fontWeight: '600' }}>
-                          {stat?.total || 0}/{slotCapacity} players
-                          {!state?.disabled && <span style={{ color: 'var(--primary)' }}>Turf {state?.turf}</span>}
+                          {state?.used || 0}/{turfCapacity} players on turf {form.turf}
                           <button type="button" onClick={() => selectSlot(s)} aria-label={`Remove ${s}`} style={{ border: 'none', background: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>Remove</button>
                         </span>
                       </div>

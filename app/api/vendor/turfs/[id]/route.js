@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireVendorSession } from '@/lib/apiGuards';
 import { apiError, forbidden, notFound, badRequest } from '@/lib/apiResponse';
 import dbConnect from '@/lib/mongodb';
@@ -42,6 +43,7 @@ export async function PATCH(request, { params }) {
     if (body.isActive !== undefined) turf.isActive = Boolean(body.isActive);
 
     await turf.save();
+    revalidateTag('public-venues');
     return NextResponse.json({ turf: { ...turf.toObject(), _id: turf._id.toString(), id: turf._id.toString() } });
   } catch (error) {
     return apiError(error, 'PATCH /api/vendor/turfs/[id]');
@@ -77,6 +79,7 @@ export async function DELETE(request, { params }) {
       return null;
     }));
     await syncVenueTurfCount(turf.venue);
+    revalidateTag('public-venues');
 
     return NextResponse.json({ ok: true });
   } catch (error) {
