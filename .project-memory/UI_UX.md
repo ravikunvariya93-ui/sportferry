@@ -69,6 +69,12 @@ The `VenueModal` (`Register New Venue` / `Edit Venue`) now collects **Turf / Cou
 ### Distance from user location â€” game cards and venue page (2026-12-10)
 `TonightsGames` and the individual venue page (hero address + Location card) now append the distance to the address line (`Budhel, Bhavnagar Â· ~289 m away`). Both call `distanceLabelFor` from `lib/geo.js`, which combines the haversine calculation with a marked city-centre fallback (`~`) for venues whose pin was never set. `lib/location.js` caches the browser's coordinates in `sportferry_user_coords` (reused by LocationModal's "Detect My Location"). No coordinate â†’ no distance text. `hasCoords` now rejects `{ lat: null, lng: null }` instead of treating null as 0/0. First client render keeps the server markup and fills the distance in an effect, so there is no hydration mismatch. Verified in the browser with seeded coordinates: 289 m approximate for the pin-less Budhel venue, 30.5 km exact for the pinned Sagwadi venue; console clean.
 
+### Distance links open directions (2026-12-15)
+On the venue page the distance text (hero and Location card) is now a Google Maps directions link when the venue has an exact pin; `mapsDirectionsUrl` accepts the browser's coordinates as `origin`, so Maps starts from the player's location instead of asking again. Approximate city-centre distances stay plain text rather than sending players to the wrong spot. The existing "Get Directions" button uses the same origin-aware URL.
+
+### Upcoming Games hides fully booked slots (2026-12-15)
+Home game cards now omit slots with no legal booking left. `slotHasAvailability` (`lib/capacity.js`) tries every legal classification/player count against the slot's existing bookings, so a 4v4 (or 6v6) match is hidden even though `12 − players` is still positive — both sides belong to equal teams. A one-sided team remains visible because an equal opponent can still join. This refines the earlier neutral-vacancy display; a venue with no joinable slot in the next 24 hours drops out and the honest empty state renders.
+
 ### Turf size on public cards and venue page (2026-12-15)
 Homepage cards (both "Upcoming Games Near You" and "Top Rated Venues") and the individual venue page hero now show the turf dimensions, e.g. `80 × 40 ft`. The value comes from the venue's `Turf` documents — one size is the norm, but distinct sizes are joined with ` / `. `lib/turfSize.js` owns the label (`Feet` → `ft`, `Metres` → `m`) and summary; the home cache and venue page attach `turfSize` as a plain string, so no ObjectId crosses the server/client boundary. Turf create/update/delete routes now `revalidateTag('public-venues')`, so a size edit refreshes the cached cards instead of waiting for the 60s TTL.
 
@@ -77,6 +83,7 @@ Homepage cards (both "Upcoming Games Near You" and "Top Rated Venues") and the i
 
 ## Design system
 - **Font:** Outfit (Google Fonts, `@import` in `globals.css`, weights 300â€“700).
+- **Brand logo:** `public/logo-full.png` is the complete transparent symbol + two-line `SPORT FERRY` wordmark cropped from `instructions/sport ferry v.2.pdf`. Every visible brand slot uses it — public and admin/vendor sidebars, footer, auth screens, e-ticket header — instead of the mark-only icon plus an Outfit text approximation. `app-icon-192.png`, `app-icon-512.png` and `app-icon.png` are square green-framed renders of the same asset and back the PWA manifest / apple-touch icon.
 - **Tokens** (CSS variables in `app/globals.css` `:root`):
 
 | Token | Value | Use |

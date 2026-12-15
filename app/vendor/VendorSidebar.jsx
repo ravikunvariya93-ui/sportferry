@@ -69,12 +69,9 @@ export default function VendorSidebar() {
   return (
     <>
       <aside className="vendor-rail">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px', marginBottom: '26px' }}>
-          <Image src="/logo-mark.png" alt="" width={34} height={34} style={{ objectFit: 'contain', flexShrink: 0 }} />
-          <div>
-            <div style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.3px' }}>Sportferry</div>
-            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ground Owner</div>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '0 10px', marginBottom: '26px' }}>
+          <Image src="/logo-full.png" alt="Sportferry" width={140} height={52} style={{ objectFit: 'contain', flexShrink: 0 }} />
+          <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ground Owner</div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>

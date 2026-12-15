@@ -9,7 +9,7 @@ import BookingRules from '@/components/Home/BookingRules';
 import TonightsGames from '@/components/Home/TonightsGames';
 import FeaturedVenues from '@/components/Home/FeaturedVenues';
 import { getISTDayRange, istTodayISO, istDateISO, slotStartInstant, parseSlot, firstUpcomingSlotLabel } from '@/lib/ist';
-import { slotCapacityFor } from '@/lib/capacity';
+import { slotCapacityFor, slotHasAvailability } from '@/lib/capacity';
 import { PUBLIC_VENUE_FILTER } from '@/lib/constants';
 import { attachActiveOffers } from '@/lib/venueOffers';
 import { loadTurfsForVenues } from '@/lib/turfs';
@@ -106,6 +106,7 @@ export default async function Home() {
       maxPlayers,
       spotsLeft,
       turfPlayers,
+      bookable: slotHasAvailability({ bookings: slot.bookings, turfCount }),
     });
   }
 
@@ -124,6 +125,7 @@ export default async function Home() {
       maxPlayers,
       spotsLeft: maxPlayers,
       turfPlayers: Array(turfsByVenue[v.id]).fill(0),
+      bookable: true,
     }];
   }
 

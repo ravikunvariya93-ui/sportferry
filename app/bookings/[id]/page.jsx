@@ -90,8 +90,10 @@ export default async function BookingTicketPage({ params }) {
         {/* Header band */}
         <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%)', padding: '24px', color: 'white' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', fontSize: '17px', letterSpacing: '-0.3px' }}>
-              <Image src="/logo-mark.png" alt="" width={22} height={22} /> Sportferry
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <span style={{ display: 'inline-flex', padding: '6px 10px', borderRadius: '10px', background: '#ffffff' }}>
+                <Image src="/logo-full.png" alt="Sportferry" width={110} height={41} />
+              </span>
             </div>
             <span style={{ fontSize: '12px', fontWeight: '700', background: 'rgba(255,255,255,0.22)', padding: '5px 12px', borderRadius: '100px', letterSpacing: '0.5px' }}>
               E-TICKET

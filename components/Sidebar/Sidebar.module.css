@@ -23,14 +23,8 @@
     padding: 10px 12px;
   }
 
-  .logoText {
-    font-size: 20px;
-  }
-
-  .logoMark {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+  .logoFull {
+    width: 130px;
   }
 
   .logo {
@@ -53,18 +47,11 @@
   text-decoration: none;
 }
 
-.logoMark {
-  width: 36px;
-  height: 36px;
+.logoFull {
+  width: 150px;
+  height: auto;
   object-fit: contain;
   flex-shrink: 0;
-}
-
-.logoText {
-  font-size: 23px;
-  font-weight: 700;
-  color: var(--foreground);
-  letter-spacing: -0.4px;
 }
 
 .nav {

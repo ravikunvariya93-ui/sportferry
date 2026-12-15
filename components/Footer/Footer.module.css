@@ -76,25 +76,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 20px;
 }
 
-.logoChip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  background: var(--secondary);
-  flex-shrink: 0;
-}
-
-.brandLogo {
-  width: 44px;
-  height: 44px;
+.footerLogo {
+  width: 180px;
+  height: auto;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .badge {
@@ -106,14 +97,6 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.brandName {
-  margin: 0 0 12px;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  line-height: 1.1;
 }
 
 .desc,
@@ -349,8 +332,8 @@
     grid-column: auto;
   }
 
-  .brandName {
-    font-size: 22px;
+  .footerLogo {
+    width: 150px;
   }
 
   .desc,

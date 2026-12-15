@@ -20,8 +20,7 @@ const MobileHeader = () => {
   return (
     <header className={styles.mobileHeader}>
       <Link href="/" className={styles.logo} aria-label="Sportferry home">
-        <Image src="/logo-mark.png" alt="" width={30} height={30} className={styles.logoMark} />
-        <span className={styles.logoText}>Sportferry</span>
+        <Image src="/logo-full.png" alt="" width={112} height={42} className={styles.logoFull} />
       </Link>
 
       <div className={styles.actions}>

@@ -36,7 +36,9 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
     const startsAt = slotStartInstant(slot.date || dateStr, slot.startTime).getTime();
     return startsAt >= nowMs && startsAt <= nowMs + 24 * 60 * 60 * 1000;
   };
-  const slotsFor = (v) => (venueGames[v.id] || []).filter(inNext24Hours);
+  // A slot with no legal booking left (e.g. two equal teams filling both sides)
+  // is not a game a player can join — don't advertise it on the home card.
+  const slotsFor = (v) => (venueGames[v.id] || []).filter(slot => slot.bookable !== false && inNext24Hours(slot));
   const hasBookedGame = (v) => slotsFor(v).some(slot => slot.joined > 0);
   const turfBooked = (slot) => Math.max(0, ...(slot.turfPlayers || [slot.joined || 0]));
   const bestSlotFor = (slots) => slots.reduce(

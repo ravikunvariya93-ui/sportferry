@@ -70,8 +70,7 @@ const Sidebar = () => {
   return (
     <div className={styles.sidebar} data-auth-state={authState}>
       <div className={styles.logo}>
-        <Image src="/logo-mark.png" alt="" width={36} height={36} className={styles.logoMark} />
-        <span className={styles.logoText}>Sportferry</span>
+        <Image src="/logo-full.png" alt="Sportferry" width={150} height={56} className={styles.logoFull} />
       </div>
 
       <nav className={styles.nav}>

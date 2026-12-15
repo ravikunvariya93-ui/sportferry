@@ -24,12 +24,9 @@ export default function Footer() {
       <div className={styles.inner}>
         <section className={`${styles.panel} ${styles.brandPanel}`}>
           <div className={styles.brandTop}>
-            <span className={styles.logoChip}>
-              <Image src="/logo-mark.png" alt="Sportferry" width={44} height={44} className={styles.brandLogo} />
-            </span>
+            <Image src="/logo-full.png" alt="Sportferry" width={180} height={67} className={styles.footerLogo} />
             <span className={styles.badge}>Play sports, together</span>
           </div>
-          <h2 className={styles.brandName}>SPORTFERRY</h2>
           <p className={styles.desc}>
             Simplifying sports venue bookings. Discover, book, and play at the best turfs and courts in your city.
           </p>

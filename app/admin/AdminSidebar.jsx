@@ -36,11 +36,8 @@ const SidebarContent = ({ theme, toggleTheme, pathname, adminName, handleSignOut
   <div className={styles.sidebar}>
     {/* Logo */}
     <div className={styles.sidebarLogo}>
-      <Image src="/logo-mark.png" alt="" width={40} height={40} className={styles.logoIcon} />
-      <div>
-        <div className={styles.logoTitle}>Sportferry</div>
-        <div className={styles.logoBadge}>Admin Panel</div>
-      </div>
+      <Image src="/logo-full.png" alt="Sportferry" width={140} height={52} className={styles.fullLogo} />
+      <div className={styles.logoBadge}>Admin Panel</div>
     </div>
 
     {/* Navigation */}

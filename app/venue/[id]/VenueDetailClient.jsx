@@ -463,6 +463,9 @@ export default function VenueDetailClient({ venue }) {
   const mapSrc = hasLoc
     ? mapsEmbedUrl(venue.location.lat, venue.location.lng, 16)
     : `https://maps.google.com/maps?width=100%25&height=600&hl=en&q=${mapQ}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
+  const directionsUrl = hasLoc
+    ? mapsDirectionsUrl(venue.location.lat, venue.location.lng, userCoords)
+    : null;
   const total = allCells.reduce((s, c) => s + priceFor(c.date, c.slot, c.playersCount || 1), 0);
   const hasBlockedCell = bookingForms.some(f => {
     if (!f.selectedSlot) return false;
@@ -489,7 +492,11 @@ export default function VenueDetailClient({ venue }) {
           <div className={styles.heroMeta}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <MapPin size={16} /> {venue.area}, {venue.city}
-              {distanceLabel && <span style={{ color: '#bbf7d0', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>}
+              {distanceLabel && (directionsUrl ? (
+                <a href={directionsUrl} target="_blank" rel="noopener noreferrer" title="Get directions in Google Maps" style={{ color: '#bbf7d0', fontWeight: 700, whiteSpace: 'nowrap', textDecoration: 'underline', textUnderlineOffset: '2px' }}>· {distanceLabel}</a>
+              ) : (
+                <span style={{ color: '#bbf7d0', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>
+              ))}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Clock size={16} /> 6 AM – 12 AM</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><LayoutGrid size={16} /> {venue.numberOfTurfs || 1} Turf{(venue.numberOfTurfs || 1) !== 1 ? 's' : ''}{venue.turfSize ? ` · ${venue.turfSize}` : ''}</span>
@@ -566,11 +573,15 @@ export default function VenueDetailClient({ venue }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
               <div style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
                 <Navigation size={16} /> {venue.address}, {venue.city}
-                {distanceLabel && <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>}
+                {distanceLabel && (directionsUrl ? (
+                  <a href={directionsUrl} target="_blank" rel="noopener noreferrer" title="Get directions in Google Maps" style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap', textDecoration: 'underline', textUnderlineOffset: '2px' }}>· {distanceLabel}</a>
+                ) : (
+                  <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>· {distanceLabel}</span>
+                ))}
               </div>
               {hasLoc && (
                 <a
-                  href={mapsDirectionsUrl(venue.location.lat, venue.location.lng)}
+                  href={directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--primary)', color: '#fff', padding: '9px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: '700', textDecoration: 'none', whiteSpace: 'nowrap' }}

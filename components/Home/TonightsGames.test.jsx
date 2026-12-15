@@ -61,6 +61,21 @@ describe('TonightsGames: nearby-first ordering', () => {
     expect(screen.getByText('80 × 40 ft')).toBeInTheDocument();
   });
 
+  test('hides a venue whose only slot is fully booked by two equal teams', () => {
+    const full = { ...game(8, [8])[0], bookable: false };
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: [full] }} date="2026-01-01" />);
+    expect(screen.queryByRole('heading', { name: 'Ahmedabad Turf' })).not.toBeInTheDocument();
+    expect(screen.getByText('No games near you yet')).toBeInTheDocument();
+  });
+
+  test('shows the still-joinable slot when another slot is full', () => {
+    const full = { ...game(8, [8])[0], bookable: false };
+    const open = { ...game(0, [0], '18:00', '19:00')[0], bookable: true };
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: [full, open] }} date="2026-01-01" />);
+    expect(screen.getByText('06:00 PM – 07:00 PM')).toBeInTheDocument();
+    expect(screen.queryByText('08:00 PM – 09:00 PM')).not.toBeInTheDocument();
+  });
+
   test('shows availability for the most booked turf only', () => {
     render(
       <TonightsGames

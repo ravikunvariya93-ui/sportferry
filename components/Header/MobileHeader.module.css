@@ -26,18 +26,11 @@
   text-decoration: none;
 }
 
-.logoMark {
-  width: 30px;
-  height: 30px;
+.logoFull {
+  width: 112px;
+  height: auto;
   object-fit: contain;
   flex-shrink: 0;
-}
-
-.logoText {
-  color: var(--foreground);
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.3px;
 }
 
 /* ── Right side ── */
@@ -89,8 +82,8 @@
     gap: 8px;
   }
 
-  .logoText {
-    font-size: 15.5px;
+  .logoFull {
+    width: 96px;
   }
 
   .actions {
