@@ -130,6 +130,7 @@ export async function GET(request) {
         status: b.status,
         classification: b.classification || 'SOLO',
         playersCount: b.playersCount || 1,
+        playerNames: b.playerNames || [],
         turf: b.turf || 1,
         sport: b.sport || '',
         bookingType: b.bookingType,

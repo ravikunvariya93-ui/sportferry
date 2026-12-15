@@ -59,6 +59,11 @@ const BookingSchema = new mongoose.Schema({
     default: 1,
     min: 1,
   },
+  // Optional, one entry per player. Index i matches the participant seat i.
+  playerNames: {
+    type: [String],
+    default: [],
+  },
   teamSide: {
     type: Number,
     enum: [1, 2],

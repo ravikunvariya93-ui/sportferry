@@ -72,6 +72,15 @@ The `VenueModal` (`Register New Venue` / `Edit Venue`) now collects **Turf / Cou
 ### Distance links open directions (2026-12-15)
 On the venue page the distance text (hero and Location card) is now a Google Maps directions link when the venue has an exact pin; `mapsDirectionsUrl` accepts the browser's coordinates as `origin`, so Maps starts from the player's location instead of asking again. Approximate city-centre distances stay plain text rather than sending players to the wrong spot. The existing "Get Directions" button uses the same origin-aware URL.
 
+### Booked player names in the lineup (2026-12-15)
+The venue lineup seats now show each booked player's first name (full name on hover) instead of only the booking owner's initials. `GET /api/venues/{id}/availability` includes `playerNames` only for signed-in callers — anonymous visitors still see counts and generic "Booked" seats, and walk-in customer names are never exposed. `expandSeatRoster` maps names to seats; GROUP bookings split their 12 names six per side.
+
+### Optional player names on booking (2026-12-15)
+When the booking's player count is 2+ (SOLO 2, TEAM, GROUP), the venue booking form shows one optional name input per player. The first is prefilled from `session.user.name` and remains editable; blank names are allowed. `normalizePlayerNames` pads names to `playersCount` server-side and the list is stored as `Booking.playerNames` — never in the venue URL. Names appear on the e-ticket, vendor booking detail, and admin bookings row/CSV; existing bookings without the field remain unchanged.
+
+### Join Game opens the partial slot (2026-12-15)
+When an Upcoming Games slot already has bookings, `joiningBookingFor` (`lib/capacity.js`) picks the legal booking that can join them (e.g. a waiting team of 4 is joined by another TEAM 4 on the opposite side). The card URL now carries `date`, `slot`, `type`, `players` and `team`, and the venue page restores all five — including the preferred side — so the player lands on that specific partial slot. Empty slots keep the default SOLO 1 selection.
+
 ### Upcoming Games hides fully booked slots (2026-12-15)
 Home game cards now omit slots with no legal booking left. `slotHasAvailability` (`lib/capacity.js`) tries every legal classification/player count against the slot's existing bookings, so a 4v4 (or 6v6) match is hidden even though `12 − players` is still positive — both sides belong to equal teams. A one-sided team remains visible because an equal opponent can still join. This refines the earlier neutral-vacancy display; a venue with no joinable slot in the next 24 hours drops out and the honest empty state renders.
 

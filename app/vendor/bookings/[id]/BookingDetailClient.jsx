@@ -88,6 +88,16 @@ export default function BookingDetailClient({ bookingId }) {
                 </div>
               ))}
             </div>
+            {(b.playerNames || []).some(Boolean) && (
+              <div style={{ marginTop: '12px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '6px' }}>Player names (optional)</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {b.playerNames.filter(Boolean).map((name, i) => (
+                    <span key={i} style={{ fontSize: '12px', fontWeight: '600', padding: '6px 10px', borderRadius: '100px', background: 'var(--secondary)', border: '1px solid var(--glass-border)' }}>{name}</span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

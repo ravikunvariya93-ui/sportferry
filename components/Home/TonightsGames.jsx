@@ -111,10 +111,16 @@ export default function TonightsGames({ venues, venueGames = {}, date }) {
           // level on a venue, so a "skill" badge would be invented.
           const sport = v.sportTypes?.[0] || 'Sport';
           const distanceLabel = distanceLabelFor(v, userCoords);
+          const cardParams = new URLSearchParams({ date: slotDate, slot: timeLabel });
+          if (bestSlot.join) {
+            cardParams.set('type', bestSlot.join.classification);
+            cardParams.set('players', String(bestSlot.join.playersCount));
+            cardParams.set('team', String(bestSlot.join.side));
+          }
           return (
             <Link
               key={v.id}
-              href={`/venue/${v.id}?date=${slotDate}&slot=${encodeURIComponent(timeLabel)}`}
+              href={`/venue/${v.id}?${cardParams.toString()}`}
               style={{
                 flex: '0 0 280px', background: 'var(--secondary)',
                 border: '1px solid var(--glass-border)', borderRadius: '16px',

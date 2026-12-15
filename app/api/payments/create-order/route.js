@@ -16,7 +16,7 @@ import { blockedTurfsInSlot } from '@/lib/blockedSlots';
 import { sharedRateLimit as rateLimit } from '@/lib/rateLimit';
 import { getRazorpay, isRazorpayConfigured } from '@/lib/razorpay';
 import { commissionOf } from '@/lib/payouts';
-import { bookingDateFor, classificationLimitError, normalizeClassification, normalizePlayersCount } from '@/lib/bookingInput';
+import { bookingDateFor, classificationLimitError, normalizeClassification, normalizePlayersCount, normalizePlayerNames } from '@/lib/bookingInput';
 import { cleanupExpiredPayments } from '@/lib/booking-utils';
 
 export async function POST(request) {
@@ -35,6 +35,7 @@ export async function POST(request) {
     const {
       venueId, date, slots, selections, sport, classification,
       playersCount: rawPlayersCount = 1,
+      playerNames,
     } = body;
 
     // Selections may carry per-booking type/players (from "Add More Slots" forms).
@@ -45,17 +46,24 @@ export async function POST(request) {
     if (Array.isArray(selections) && selections.length > 0) {
       cells = selections
         .filter(s => s && s.date && s.slot)
-        .map(s => ({
-          date: s.date,
-          slot: s.slot,
-          classification: normalizeClassification(s.classification, fallbackClassification),
-          playersCount: normalizePlayersCount(s.playersCount, fallbackPlayers),
-          preferredSide: s.preferredSide === 2 ? 2 : s.preferredSide === 1 ? 1 : undefined,
-        }));
+        .map(s => {
+          const count = normalizePlayersCount(s.playersCount, fallbackPlayers);
+          return {
+            date: s.date,
+            slot: s.slot,
+            classification: normalizeClassification(s.classification, fallbackClassification),
+            playersCount: count,
+            playerNames: normalizePlayerNames(s.playerNames, count, authSession.user.name),
+            preferredSide: s.preferredSide === 2 ? 2 : s.preferredSide === 1 ? 1 : undefined,
+          };
+        });
     } else {
       const slotList = Array.isArray(slots) ? slots : [];
       if (venueId && date && slotList.length > 0) {
-        cells = slotList.map(slot => ({ date, slot, classification: fallbackClassification, playersCount: fallbackPlayers }));
+        cells = slotList.map(slot => ({
+          date, slot, classification: fallbackClassification, playersCount: fallbackPlayers,
+          playerNames: normalizePlayerNames(playerNames, fallbackPlayers, authSession.user.name),
+        }));
       }
     }
     if (!venueId || cells.length === 0 || !sport) {
@@ -110,6 +118,7 @@ export async function POST(request) {
         dateStr: c.date,
         classification: c.classification,
         playersCount: c.playersCount,
+        playerNames: c.playerNames,
         preferredSide: c.preferredSide,
         bookingDate: bookingDateFor(c.date),
         ...getISTDayRange(c.date),
@@ -225,6 +234,7 @@ export async function POST(request) {
             sport,
             classification: times.classification,
             playersCount: times.playersCount,
+            playerNames: times.playerNames,
             teamSide: allocation.assignedSide,
             turf: allocation.turf,
             groupId,

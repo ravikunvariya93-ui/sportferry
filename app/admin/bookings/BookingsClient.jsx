@@ -104,8 +104,8 @@ export default function BookingsClient() {
   };
 
   const exportCsv = () => {
-    const header = 'Booking ID,Type,Customer,Venue,Date,Slot,Turf,Sport,Team,Amount,Status\n';
-    const body = bookings.map(b => [b.ref, b.bookingType, b.userName, b.venueName, b.dateStr, b.slot, `T${b.turf}`, b.sport, `${b.playersCount} ${b.classification}`, b.amount, b.status].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const header = 'Booking ID,Type,Customer,Venue,Date,Slot,Turf,Sport,Team,Player names,Amount,Status\n';
+    const body = bookings.map(b => [b.ref, b.bookingType, b.userName, b.venueName, b.dateStr, b.slot, `T${b.turf}`, b.sport, `${b.playersCount} ${b.classification}`, (b.playerNames || []).filter(Boolean).join(', '), b.amount, b.status].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([header + body], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -285,6 +285,11 @@ export default function BookingsClient() {
                         </td>
                         <td data-label="Players" className={styles.playersCell}>
                           {b.playersCount} <span className={styles.secondary}>{b.classification}</span>
+                          {(b.playerNames || []).some(Boolean) && (
+                            <div className={styles.secondary} title={(b.playerNames || []).filter(Boolean).join(', ')}>
+                              {(b.playerNames || []).filter(Boolean).join(', ')}
+                            </div>
+                          )}
                         </td>
                         <td data-label="Amount" className={styles.amount}>{formatINR(b.amount)}</td>
                         <td data-label="Status">

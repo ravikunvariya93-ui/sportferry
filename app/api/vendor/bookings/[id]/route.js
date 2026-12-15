@@ -63,6 +63,7 @@ export async function GET(request, { params }) {
         sport: booking.sport,
         classification: booking.classification,
         playersCount: booking.playersCount || 1,
+        playerNames: booking.playerNames || [],
         amount: booking.totalAmount || 0,
         commissionPercent: booking.commissionPercent ?? COMMISSION_PERCENT,
         commissionAmount: booking.commissionAmount || 0,

@@ -17,11 +17,12 @@ jest.mock('@/lib/ist', () => {
 const venue = (id, name, city) => ({
   id, name, city, area: 'Somewhere', images: [], pricePerHour: 1000, rating: 4.5, numberOfTurfs: 3, turfSize: '80 × 40 ft',
 });
-const game = (joined, turfPlayers = [joined, 0, 0], startTime = '20:00', endTime = '21:00') => [{
+const game = (joined, turfPlayers = [joined, 0, 0], startTime = '20:00', endTime = '21:00', join = null) => [{
   startTime, endTime, joined,
   maxPlayers: turfPlayers.length * 12,
   spotsLeft: turfPlayers.length * 12 - joined,
   turfPlayers,
+  join,
 }];
 
 const cardOrder = () => screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
@@ -74,6 +75,13 @@ describe('TonightsGames: nearby-first ordering', () => {
     render(<TonightsGames venues={[venues[0]]} venueGames={{ a: [full, open] }} date="2026-01-01" />);
     expect(screen.getByText('06:00 PM – 07:00 PM')).toBeInTheDocument();
     expect(screen.queryByText('08:00 PM – 09:00 PM')).not.toBeInTheDocument();
+  });
+
+  test('links a partial match to the booking that can join it', () => {
+    const partial = game(4, [4, 0, 0], '20:00', '21:00', { classification: 'TEAM', playersCount: 4, side: 2 });
+    render(<TonightsGames venues={[venues[0]]} venueGames={{ a: partial }} date="2026-01-01" />);
+    const card = screen.getByRole('link', { name: /Ahmedabad Turf/ });
+    expect(card.getAttribute('href')).toContain('type=TEAM&players=4&team=2');
   });
 
   test('shows availability for the most booked turf only', () => {

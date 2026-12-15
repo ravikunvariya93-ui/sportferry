@@ -50,7 +50,7 @@ export async function GET(request, { params }) {
       status: { $in: ['PENDING', 'CONFIRMED', 'PAYMENT_PENDING'] },
     })
     .populate('user', 'name')
-    .select('startTime endTime status playersCount teamSide classification turf user offlineCustomerName date')
+    .select('startTime endTime status playersCount teamSide classification turf user offlineCustomerName playerNames date')
     .lean();
 
     // Post-filter: drop every hold whose slot has already started (IST-aware).
@@ -86,6 +86,7 @@ export async function GET(request, { params }) {
         // visitors, and never expose walk-in customer names at all.
         userId: isAuthenticated ? b.user?._id : undefined,
         name: isAuthenticated ? (b.user?.name || 'Reserved') : 'Booked',
+        playerNames: isAuthenticated ? (b.playerNames || []) : [],
         count: b.playersCount,
         type: b.classification,
         paymentPending: b.status === 'PAYMENT_PENDING',

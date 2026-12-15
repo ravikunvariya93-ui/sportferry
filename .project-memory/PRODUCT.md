@@ -11,7 +11,7 @@
 ## Player flows
 
 ### Booking (online)
-1. Explore venue → `venue/[id]` → pick date + 1-hour slot(s), classification (SOLO/TEAM/GROUP), players count.
+1. Explore venue → `venue/[id]` → pick date + 1-hour slot(s), classification (SOLO/TEAM/GROUP), players count. For 2+ players, optional name inputs appear; the first is prefilled from the signed-in user's profile and all names are editable/blank-able.
 2. `POST /api/payments/create-order` → creates Razorpay order + `PAYMENT_PENDING` bookings (one per slot; `groupId` if multi-slot).
 3. Razorpay checkout → `POST /api/payments/verify` (HMAC signature **and** a captured payment) → bookings become `PENDING`. A Razorpay webhook does the same when the player closes the browser after paying.
 4. When a turf reaches 8 players in total (any split — 8v0, 6v2, 4v4, 5v3 …), all bookings on that turf+slot auto-flip to `CONFIRMED` (the "match found" moment). The threshold is `CONFIRM_PLAYERS` in `lib/capacity.js`. Confirmation is automatic only; there is no manual vendor/admin approval.

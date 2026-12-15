@@ -77,12 +77,14 @@ export default async function BookingTicketPage({ params }) {
   const venuePlace = booking.venue ? `${booking.venue.area}, ${booking.venue.city}` : '';
   const isOffline = booking.bookingType === 'OFFLINE';
 
+  const namedPlayers = (booking.playerNames || []).map(n => String(n || '').trim()).filter(Boolean);
   const details = [
     { label: 'Date', value: formatBookingDate(booking.date, { weekday: true }) },
     { label: 'Time Slot', value: formatSlotLabel(booking.startTime, booking.endTime) },
     { label: 'Sport', value: booking.sport },
     { label: 'Players', value: `${booking.playersCount} · ${booking.classification}${isOffline ? ' · Walk-in' : ''}` },
   ];
+  if (namedPlayers.length) details.push({ label: 'Player names', value: namedPlayers.join(', ') });
 
   return (
     <main style={{ maxWidth: '560px', margin: '32px auto', padding: '0 16px 64px' }}>

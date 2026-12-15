@@ -8,23 +8,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import styles from './VenueDetail.module.css';
 import { SLOT_LABELS, isSlotLabelPast, formatToAMPM, parseSlot, istTodayISO, buildDateChips, formatDateDDMMYYYY } from '@/lib/ist';
-import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, blockReason, turfTabsForSlot } from '@/lib/capacity';
+import { PLAYERS_PER_SIDE, slotCapacityFor, allocateBooking, existingFromSlotStats, expandSeatRoster, blockReason, turfTabsForSlot } from '@/lib/capacity';
 import { distanceLabelFor, hasCoords, mapsEmbedUrl, mapsDirectionsUrl } from '@/lib/geo';
 import { useUserCoords } from '@/lib/location';
 import { displayPriceFor, priceForPlayers } from '@/lib/pricing';
 import { formatINR, initialsOf, titleCase } from '@/lib/format';
-import { bookingSelectionFromParams } from '@/lib/bookingInput';
-
-// A roster item covers as many seats as it has players — a team of 3 fills
-// three seats of its side, not one.
-const seatsFor = (slotsArr = []) => {
-  const out = [];
-  for (const r of slotsArr) {
-    const n = Math.max(1, r.count || 1);
-    for (let i = 0; i < n; i++) out.push(r);
-  }
-  return out;
-};
+import { bookingSelectionFromParams, preferredTeamFromParams, normalizePlayerNames } from '@/lib/bookingInput';
 
 export default function VenueDetailClient({ venue }) {
   const { data: session } = useSession();
@@ -73,19 +62,23 @@ export default function VenueDetailClient({ venue }) {
     type: searchParams.get('type'),
     players: searchParams.get('players'),
   });
+  const initialTeam = preferredTeamFromParams({ team: searchParams.get('team') });
 
   const newBookingForm = (
     selectedDate = todayISO(),
     selectedSlot = null,
     classification = initialSelection.classification,
     playersCount = initialSelection.playersCount,
+    preferredTeam = initialTeam,
+    playerNames = null,
   ) => ({
     key: Math.random().toString(36).slice(2),
     selectedDate, // one date per booking
     selectedSlot, // one slot per booking
     classification,
     playersCount,
-    preferredTeam: 'team1', // 'team1' | 'team2'
+    preferredTeam, // 'team1' | 'team2'
+    playerNames: normalizePlayerNames(playerNames, playersCount, session?.user?.name || ''),
     viewTurf: null, // view-only turf tab; never sent to the server
   });
   const [bookingForms, setBookingForms] = useState(() => [newBookingForm(initialDate, initialSlot)]);
@@ -100,6 +93,15 @@ export default function VenueDetailClient({ venue }) {
   // bring the player straight back to the booking/payment panel.
   const draftKey = `sportferry:booking:${String(venue._id)}`;
   useEffect(() => {
+    const name = session?.user?.name;
+    if (!name) return;
+    setBookingForms(prev => prev.map(f => {
+      const names = normalizePlayerNames(f.playerNames, f.playersCount, name);
+      return names[0] === f.playerNames?.[0] ? f : { ...f, playerNames: names };
+    }));
+  }, [session?.user?.name]);
+
+  useEffect(() => {
     if (searchParams.get('restore') !== '1') return;
     try {
       const raw = sessionStorage.getItem(draftKey);
@@ -113,13 +115,14 @@ export default function VenueDetailClient({ venue }) {
             classification: f.classification || 'SOLO',
             playersCount: Math.max(1, Number(f.playersCount) || 1),
             preferredTeam: f.preferredTeam || 'team1',
+            playerNames: normalizePlayerNames(f.playerNames, Math.max(1, Number(f.playersCount) || 1), session?.user?.name || ''),
           })));
         }
         sessionStorage.removeItem(draftKey);
       }
     } catch { /* a bad draft must never block the page */ }
     router.replace(`/venue/${venue._id}`);
-  }, [searchParams, router, draftKey, initialDate, venue._id]);
+  }, [searchParams, router, draftKey, initialDate, venue._id, session?.user?.name]);
 
   useEffect(() => {
     if (searchParams.get('restore') === '1' || !bookingForms[0]) return;
@@ -128,11 +131,13 @@ export default function VenueDetailClient({ venue }) {
     if (current.get('date') === first.selectedDate
       && (current.get('slot') || '') === (first.selectedSlot || '')
       && current.get('type') === first.classification
-      && current.get('players') === String(first.playersCount)) return;
+      && current.get('players') === String(first.playersCount)
+      && current.get('team') === (first.preferredTeam === 'team2' ? '2' : '1')) return;
     const params = new URLSearchParams({
       date: first.selectedDate,
       type: first.classification,
       players: String(first.playersCount),
+      team: first.preferredTeam === 'team2' ? '2' : '1',
     });
     if (first.selectedSlot) params.set('slot', first.selectedSlot);
     router.replace(`/venue/${venue._id}?${params.toString()}`, { scroll: false });
@@ -143,7 +148,11 @@ export default function VenueDetailClient({ venue }) {
       if (f.key !== key) return f;
       const resetsView = ['selectedDate', 'selectedSlot', 'classification', 'playersCount']
         .some(k => Object.prototype.hasOwnProperty.call(patch, k));
-      return { ...f, ...patch, ...(resetsView ? { viewTurf: null } : {}) };
+      const next = { ...f, ...patch, ...(resetsView ? { viewTurf: null } : {}) };
+      if (Object.prototype.hasOwnProperty.call(patch, 'playersCount') || Object.prototype.hasOwnProperty.call(patch, 'classification')) {
+        next.playerNames = normalizePlayerNames(f.playerNames, next.playersCount, session?.user?.name || '');
+      }
+      return next;
     }));
   };
 
@@ -202,6 +211,7 @@ export default function VenueDetailClient({ venue }) {
     .map(f => ({
       date: f.selectedDate, slot: f.selectedSlot,
       classification: f.classification, playersCount: f.playersCount,
+      playerNames: f.playerNames,
       preferredSide: f.preferredTeam === 'team2' ? 2 : 1,
     }));
 
@@ -344,14 +354,21 @@ export default function VenueDetailClient({ venue }) {
                   const isReserved = !row.slotsArr.length && oppositeTeamSize != null;
                   const turfFull = (ts.total || 0) >= sideCapacity * 2;
                   const displayCount = groupSlot ? sideCapacity : row.count;
-                  const displaySlots = groupSlot ? Array(sideCapacity).fill(groupSlot) : row.slotsArr;
+                  const groupNames = Array.isArray(groupSlot?.playerNames) ? groupSlot.playerNames : [];
+                  const displaySlots = groupSlot
+                    ? Array(sideCapacity).fill({
+                      ...groupSlot,
+                      count: sideCapacity,
+                      playerNames: row.key === 'team1' ? groupNames.slice(0, sideCapacity) : groupNames.slice(sideCapacity),
+                    })
+                    : row.slotsArr;
                   const isPreferred = form.classification === 'GROUP'
                     || (assignedKey ? assignedKey === row.key : form.preferredTeam === row.key);
                   const spotsToHighlight = !turfFull && !turfBlocked && !viewingOtherTurf && isSelected && isPreferred
                     ? (form.classification === 'GROUP' ? 6 : form.playersCount) : 0;
                   const sideLocked = turfBlocked || turfFull || isTeamSide
                     || (isReserved && !(form.classification === 'TEAM' && form.playersCount === oppositeTeamSize));
-                  const seats = seatsFor(displaySlots);
+                  const seats = expandSeatRoster(displaySlots);
           let highlighted = 0;
           return (
             <React.Fragment key={row.key}>
@@ -392,18 +409,21 @@ export default function VenueDetailClient({ venue }) {
                     const pendingSeatStyle = p.paymentPending
                       ? { ...seatStyle, background: '#fbbf24', borderColor: '#fbbf24', color: '#78350f' }
                       : seatStyle;
+                    const seatLabel = p.paymentPending ? 'P'
+                      : (p.seatName ? String(p.seatName).trim().split(/\s+/)[0].slice(0, 9) : null);
+                    const labelStyle = p.seatName && !p.paymentPending ? { ...pendingSeatStyle, fontSize: '10px', fontWeight: '700' } : pendingSeatStyle;
                     if (!p.userId) {
                       return (
-                        <div key={i} title={p.paymentPending ? 'Payment pending' : p.name} style={pendingSeatStyle}>
-                          {p.paymentPending ? 'P' : initialsOf(p.name, 'B')}
+                        <div key={i} title={p.paymentPending ? 'Payment pending' : (p.seatName || p.name)} style={labelStyle}>
+                          {seatLabel || initialsOf(p.name, 'B')}
                         </div>
                       );
                     }
                     return (
-                      <Link key={i} href={`/profile/${p.userId}`} title={p.paymentPending ? 'Payment pending' : p.name}
+                      <Link key={i} href={`/profile/${p.userId}`} title={p.paymentPending ? 'Payment pending' : (p.seatName || p.name)}
                         onClick={(e) => e.stopPropagation()}
-                        style={pendingSeatStyle}>
-                        {p.paymentPending ? 'P' : initialsOf(p.name, 'M')}
+                        style={labelStyle}>
+                        {seatLabel || initialsOf(p.name, 'M')}
                       </Link>
                     );
                   }
@@ -434,7 +454,11 @@ export default function VenueDetailClient({ venue }) {
               </div>
               {displaySlots.length > 0 && (
                 <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '6px', textAlign: 'center' }}>
-                  {displaySlots.map(s => s.name).filter(Boolean).join(', ')}
+                  {[...new Set(displaySlots.flatMap(s => (
+                    Array.isArray(s.playerNames) && s.playerNames.some(Boolean)
+                      ? s.playerNames.filter(Boolean)
+                      : [s.name]
+                  )))].filter(Boolean).join(', ')}
                 </div>
               )}
             </div>
@@ -728,6 +752,32 @@ export default function VenueDetailClient({ venue }) {
                   </select>
                 </div>
               </div>
+
+              {form.playersCount > 1 && (
+                <div style={{ marginTop: '14px' }}>
+                  <label style={{ fontSize: '13px', fontWeight: '700', marginBottom: '8px', display: 'block' }}>Player names (optional)</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
+                    {(form.playerNames || []).slice(0, form.playersCount).map((name, i) => (
+                      <input
+                        key={i}
+                        value={name || ''}
+                        placeholder={`Player ${i + 1}`}
+                        aria-label={`Player ${i + 1} name`}
+                        maxLength={60}
+                        onChange={e => {
+                          const names = normalizePlayerNames(form.playerNames, form.playersCount);
+                          names[i] = e.target.value;
+                          updateForm(form.key, { playerNames: names });
+                        }}
+                        style={{ width: '100%', padding: '10px', borderRadius: '10px', background: 'var(--background)', color: 'var(--foreground)', border: '1px solid var(--glass-border)', fontSize: '14px' }}
+                      />
+                    ))}
+                  </div>
+                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '6px' }}>
+                    Player 1 is prefilled from your profile. Leave any name blank if you don&apos;t want to add it.
+                  </p>
+                </div>
+              )}
 
               {/* Slot grid (single pick) + lineup for this booking */}
               {(() => {
