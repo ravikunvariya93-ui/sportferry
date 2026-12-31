@@ -24,9 +24,12 @@
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth login |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Payments (falls back to `rzp_test_placeholder` if unset) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob venue image uploads |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional GA4 Measurement ID (`G-…`); when set, `GoogleAnalyticsTracker` loads gtag.js in the root layout and sends `page_view` on App Router navigations |
 | `PORT` | ⚠ This machine exports `PORT=0` → random port; always pass `-p 3000` in dev |
 
 `.env.local` is fully populated locally and gitignored (`.env*.local`). Never commit it; `.env.example` is the committed template.
+
+**Google Analytics 4 setup:** create a GA4 property and Web data stream for `sportferry.com` in Google Analytics → Admin → Data Streams, copy the Measurement ID (`G-…`), set `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel Project Settings → Environment Variables (and redeploy), or in `.env.local` for local testing. No tag is injected while the variable is unset.
 
 ## Scaling — code done, external steps still needed
 Implemented in the repo: expiry cleanup runs on the read paths that list or count PENDING bookings (`releaseExpiredPendingBookings`, bounded to 100 past-day rows per call), plus lazy `cleanupExpiredPayments`; there is no Vercel cron. Mongo aggregations power admin overview / payouts / vendor dashboard, the vendor booking table caps at 500 rows, public listings are cached 60s tagged `public-venues`, `prebuild` syncs indexes, and TTLs cover audit logs (1 year) and rate-limit counters (7 days).

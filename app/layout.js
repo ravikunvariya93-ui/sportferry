@@ -10,6 +10,9 @@ import CitySync from '@/components/Header/CitySync';
 import LocationModal from '@/components/LocationModal/LocationModal';
 import Footer from '@/components/Footer/Footer';
 import Script from 'next/script';
+import GoogleAnalyticsTracker from '@/components/Analytics/GoogleAnalyticsTracker';
+
+const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export const metadata = {
   title: 'Sportferry | Find & Book Sports Near You',
@@ -56,6 +59,7 @@ export default async function RootLayout({ children }) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body>
+        {gaId ? <GoogleAnalyticsTracker gaId={gaId} /> : null}
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
         <AuthProvider session={session}>
           <CitySync defaultCity={defaultCity} />
